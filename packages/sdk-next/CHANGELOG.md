@@ -1,5 +1,22 @@
 # @galacticcouncil/sdk-next
 
+## 2.7.0
+
+### Minor Changes
+
+- prepare tsconfig for typescript 6
+- sdk: require descriptors 2.11.0
+- 1cf1c81: Submit ICE intents on the main Hydration api and let callers pin the least output, set a deadline and forward the resolution to a contract
+
+## 2.6.1
+
+### Patch Changes
+
+- ec8517d: Keep sdk working on runtimes without the DCA pallet and with destroyed pools
+  - Read the minimal order period from the intent pallet
+  - Fall back to the default minimum order budget when the DCA pallet is gone
+  - Skip share and bond assets whose pool or bond no longer exists, as a destroyed stableswap pool leaves its share asset in the registry
+
 ## 2.6.0
 
 ### Minor Changes
