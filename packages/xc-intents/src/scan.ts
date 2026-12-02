@@ -3,12 +3,22 @@ import type { Hex } from 'viem';
 import { decodeTerms } from './terms/codec';
 import type { Terms } from './terms/types';
 
-/** Trade status as scan reports it. */
+/**
+ * Trade status as scan reports it — how the trade ended. A refund is not a status: a TWAP can
+ * deliver some orders and refund the rest, so it shows in the trade's `refunded` and
+ * `refunded_amount` and in its payouts.
+ *
+ * - `pending` - orders still running, or output not yet paid out
+ * - `closing` - closed by its owner, countdown running or not yet settled
+ * - `closed` - closed by its owner short of its planned orders, and paid out
+ * - `completed` - every planned order swapped, or the deadline passed, and the output delivered
+ * - `expired` - deadline passed with nothing swapped; its ETH refunded or still to be
+ */
 export type TradeStatus =
   | 'pending'
   | 'closing'
+  | 'closed'
   | 'completed'
-  | 'refunded'
   | 'expired';
 
 /** One trade from scan: its terms, orders and payouts. */
