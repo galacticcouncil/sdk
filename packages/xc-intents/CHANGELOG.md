@@ -1,5 +1,11 @@
 # @galacticcouncil/xc-intents
 
+## 0.1.1
+
+### Patch Changes
+
+- xc: update intents states
+
 ## 0.1.0
 
 ### Minor Changes
