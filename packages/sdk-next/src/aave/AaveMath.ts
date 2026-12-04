@@ -9,7 +9,7 @@ import { Amount } from '../types';
 /** Health factor reported when the user has no debt */
 export const INVALID_HF = -1;
 
-/** Health factor a max withdraw leaves behind */
+/** Health factor a max withdraw or transfer leaves behind */
 export const TARGET_WITHDRAW_HF = 1.01;
 
 /** Decimals of an Aave liquidation threshold (bps) */
@@ -50,6 +50,13 @@ export type AaveBalanceDelta = {
   reserve: AaveReserveData;
   amount: bigint;
 };
+
+/** A per-reserve aToken limit: `maxTransfer` or `maxWithdraw` */
+export type AaveLimit = (
+  summary: AaveSummary,
+  reserve: AaveReserveData,
+  freeBalance?: bigint
+) => Amount;
 
 /**
  * Whether the user borrows any reserve of the market.
@@ -142,18 +149,20 @@ export function projectHealthFactor(
 }
 
 /**
- * Largest aToken amount a user can withdraw from a reserve.
+ * Largest aToken amount a user can move out of the account, still wrapped.
  *
+ * - Covers transfers, pool deposits and swaps that keep the aToken wrapped
+ * - Nothing while the reserve is paused
  * - Collateral with debt is capped so the health factor stays at
  *   `TARGET_WITHDRAW_HF`: `(HF - 1.01) x totalDebt / reserveLT`
- * - Always capped by the reserve's available liquidity
  * - Capped by the free balance when the aToken locks part of it
+ * - Not capped by the reserve's available liquidity
  *
  * @param summary - the user's position in the market
- * @param reserve - the reserve to withdraw from
+ * @param reserve - the reserve the aToken belongs to
  * @param freeBalance - unlocked balance, when the aToken is lockable
  */
-export function maxWithdraw(
+export function maxTransfer(
   summary: AaveSummary,
   reserve: AaveReserveData,
   freeBalance?: bigint
@@ -161,12 +170,14 @@ export function maxWithdraw(
   const { healthFactor, totalDebt } = summary;
   const {
     aTokenBalance,
-    availableLiquidity,
     decimals,
     priceInRef,
     reserveLiquidationThreshold,
     isCollateral,
+    isPaused,
   } = reserve;
+
+  if (isPaused) return { amount: 0n, decimals } as Amount;
 
   let max = aTokenBalance;
 
@@ -190,8 +201,31 @@ export function maxWithdraw(
     }
   }
 
-  if (availableLiquidity < max) max = availableLiquidity;
   if (freeBalance !== undefined && freeBalance < max) max = freeBalance;
 
   return { amount: max, decimals } as Amount;
+}
+
+/**
+ * Largest aToken amount a user can withdraw from a reserve.
+ *
+ * - The `maxTransfer` amount, capped by the reserve's available liquidity
+ * - Nothing while the reserve is inactive
+ *
+ * @param summary - the user's position in the market
+ * @param reserve - the reserve to withdraw from
+ * @param freeBalance - unlocked balance, when the aToken is lockable
+ */
+export function maxWithdraw(
+  summary: AaveSummary,
+  reserve: AaveReserveData,
+  freeBalance?: bigint
+): Amount {
+  const max = maxTransfer(summary, reserve, freeBalance);
+  const { availableLiquidity, isActive } = reserve;
+  if (!isActive) return { ...max, amount: 0n };
+
+  return availableLiquidity < max.amount
+    ? { ...max, amount: availableLiquidity }
+    : max;
 }

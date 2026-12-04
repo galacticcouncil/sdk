@@ -41,4 +41,8 @@ export type AaveReserveData = {
   aToken: H160;
   /** Counts toward the user's collateral once the user receives more of it */
   isCollateralOnSupply: boolean;
+  /** A paused reserve blocks both transfers and withdraws of its aToken */
+  isPaused: boolean;
+  /** An inactive reserve blocks withdraws */
+  isActive: boolean;
 };
