@@ -1,5 +1,11 @@
 # @galacticcouncil/xc-intents
 
+## 0.2.0
+
+### Minor Changes
+
+- intents: switch to quoter v2 api
+
 ## 0.1.1
 
 ### Patch Changes
