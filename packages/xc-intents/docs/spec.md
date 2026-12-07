@@ -70,7 +70,7 @@ client created last sets it.
 
 ```
 cost       = nttManager.quoteDeliveryPrice(2, 0x00).total + wormhole.messageFee()
-C          = quoter relay-fee ceiling (+20%)
+C          = quoter v2 relay fee (margin included)
 need       = max( minOrderAmount + C,
                   2·C,
                   C + ⌈ routeMin · 1e18 · 10000 / (minOutPerIn · 9900) ⌉ )   // if routeMin > 0

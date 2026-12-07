@@ -55,7 +55,7 @@ export async function buildRequest(
 
   const [deposit, maxRelayFee, orderBase] = await Promise.all([
     oneClickDeposit(depositAccount),
-    relayFeeCeiling(ctx.quoterUrl, ctx.relayMarginBps),
+    relayFeeCeiling(ctx.quoterUrl),
     ctx.dispatcher.orderBase(),
   ]);
   const depositAddress = depositAddressOf(deposit, depositAccount);

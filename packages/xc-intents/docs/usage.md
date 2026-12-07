@@ -37,7 +37,6 @@ Only `sdk` is required. The rest default to mainnet:
 | `mpcSigner`      | `v1.signer`                                  |
 | `quoterUrl`      | `https://quoter-intent.play.hydration.cloud` |
 | `scanUrl`        | `https://scan.play.hydration.cloud/api/v2`   |
-| `relayMarginBps` | 2000 (+20% on the relay fee ceiling)         |
 
 The 1Click client is configured globally and shared with xc-swap: the client created last sets it.
 
@@ -202,5 +201,5 @@ scanned?.payouts;
 - Amounts are bigints in the smallest unit: input asset decimals, wei for WETH and fees, destination
   decimals for outputs.
 - `slippage` is percent (1 = 1%), as in sdk-next. `floorBps` and `maxSlippageBps` are bps.
-- The relay fee follows Ethereum gas and changes several times a day: re-estimate before showing a
-  stale quote.
+- The relay fee is a fixed fee per order, priced from Ethereum's 7-day gas level: it moves slowly,
+  and a gas spike leaves it unchanged.

@@ -63,7 +63,7 @@ export async function estimate(
     await Promise.all([
       ctx.router.utxoRoutes(),
       ctx.dispatcher.outPerIn(asset),
-      relayFeeCeiling(ctx.quoterUrl, ctx.relayMarginBps),
+      relayFeeCeiling(ctx.quoterUrl),
       ctx.dispatcher.orderBase(),
       ctx.router.checkRecipient(asset, recipientKind, params.recipient).then(
         () => true,

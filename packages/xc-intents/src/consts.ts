@@ -52,9 +52,6 @@ export const DEFAULT_MAX_SLIPPAGE_BPS = 300;
 /** Default hard floor under the dispatcher's live rate, bps. */
 export const DEFAULT_FLOOR_BPS = 2000;
 
-/** Relay ceiling headroom over the quoter's estimate, bps. */
-export const DEFAULT_RELAY_MARGIN_BPS = 2000;
-
 /** Default ICE swap lifetime, minutes. */
 export const DEFAULT_SWAP_DEADLINE_MIN = 60;
 

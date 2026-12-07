@@ -20,8 +20,6 @@ export interface XcIntentsOpts {
   mpcSigner?: string;
   quoterUrl?: string;
   scanUrl?: string;
-  /** Relay ceiling headroom, bps */
-  relayMarginBps?: number;
 }
 
 /** A destination the dispatcher prices now. */

@@ -9,7 +9,6 @@ import {
   DEFAULT_MPC_SIGNER,
   DEFAULT_NEAR_RPC,
   DEFAULT_QUOTER_URL,
-  DEFAULT_RELAY_MARGIN_BPS,
   DEFAULT_ROUTER,
   DEFAULT_SCAN_URL,
   DESTINATION_ASSETS,
@@ -140,7 +139,6 @@ export class XcIntentsClient {
       dispatcher: this.dispatcher,
       router: this.router,
       quoterUrl: this.opts.quoterUrl ?? DEFAULT_QUOTER_URL,
-      relayMarginBps: this.opts.relayMarginBps ?? DEFAULT_RELAY_MARGIN_BPS,
       getAsset: (id) => this.getAsset(id),
     };
   }

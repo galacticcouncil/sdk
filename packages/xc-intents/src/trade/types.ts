@@ -18,8 +18,6 @@ export interface TradeContext {
   dispatcher: IntentDispatcher;
   router: IntentRouter;
   quoterUrl: string;
-  /** Relay ceiling headroom, bps */
-  relayMarginBps: number;
   /** Hydration asset by runtime id; cached by the client */
   getAsset: (id: number) => Promise<Asset>;
 }
