@@ -1,5 +1,11 @@
 # @galacticcouncil/xc-intents
 
+## 0.3.0
+
+### Minor Changes
+
+- intents: refuse orders on gas spikes and extend terms grace to a day
+
 ## 0.2.0
 
 ### Minor Changes
