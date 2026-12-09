@@ -19,6 +19,11 @@ const DISPATCHER = '0x2c967d7e00a18c1c926fd77de733a27c3fdb3f2b';
 /** ZEC at 0.18 per ETH: zat per 1e18 wei. */
 const OUT_PER_IN = 18_000_000n;
 const CEILING = 317n * 10n ** 12n;
+/** Relay gas, and a fee level whose ceiling covers a relay up to ~0.528 gwei with 1.2 headroom. */
+const RELAY_GAS = 500_000n;
+const LEVEL = 300_000_000n;
+const CALM = 200_000_000n;
+const SPIKE = 1_000_000_000n;
 const COST = 10n ** 12n;
 
 const DOT = 5;
@@ -143,14 +148,22 @@ const swapParams: SwapParams = {
   refundTo: REFUND,
 };
 
-function mockCeiling(...ceilings: bigint[]) {
+function mockQuoter(spot: bigint, ...ceilings: bigint[]) {
   let i = 0;
   global.fetch = jest.fn(async () => ({
     ok: true,
     json: async () => ({
       feeRequested: ceilings[Math.min(i++, ceilings.length - 1)].toString(),
+      gasLimit: RELAY_GAS.toString(),
+      gasPriceWei: (LEVEL + 1_000n).toString(),
+      levelGasPriceWei: LEVEL.toString(),
+      spotGasPriceWei: spot.toString(),
     }),
   })) as any;
+}
+
+function mockCeiling(...ceilings: bigint[]) {
+  mockQuoter(CALM, ...ceilings);
 }
 
 describe('XcIntentsClient', () => {
@@ -263,7 +276,7 @@ describe('XcIntentsClient', () => {
 
       const { calls } = (req as any).tx;
       expect(calls.withMinAmountOut).toBe(trade.minWethOut);
-      expect(req.terms.deadline).toBe(calls.withDeadline / 1000n + 3600n);
+      expect(req.terms.deadline).toBe(calls.withDeadline / 1000n + 86_400n);
       expect(calls.withForward.contract).toBe(DISPATCHER);
 
       const [deposit, ceiling, terms] = decodeAbiParameters(
@@ -313,6 +326,32 @@ describe('XcIntentsClient', () => {
       expect(trade.errors).toEqual([]);
       mockCeiling(2n * CEILING);
       await expect(trade.buildCall()).rejects.toThrow(/estimate again/);
+    });
+  });
+
+  describe('gas spike', () => {
+    beforeEach(() => mockQuoter(SPIKE, CEILING));
+
+    it('refuses a swap while gas is above the relay fee', async () => {
+      const trade = await client().swap(swapParams);
+      expect(trade.errors).toEqual([XcIntentsError.GasSpike]);
+      await expect(trade.buildCall()).rejects.toThrow(/GasSpike/);
+    });
+
+    it('refuses a TWAP under a day, allows one of a day or more', async () => {
+      // 12 × 150 blocks × 2.2 s = 66 min; 262 × 150 × 2.2 s = 24.0 h.
+      const short = await client().twap({ ...swapParams, tranches: 12 });
+      expect(short.errors).toContain(XcIntentsError.GasSpike);
+      const day = await client().twap({ ...swapParams, tranches: 262 });
+      expect(day.errors).not.toContain(XcIntentsError.GasSpike);
+    });
+
+    it('refuses to build when gas rose after the estimate', async () => {
+      mockCeiling(CEILING);
+      const trade = await client().swap(swapParams);
+      expect(trade.errors).toEqual([]);
+      mockQuoter(SPIKE, CEILING);
+      await expect(trade.buildCall()).rejects.toThrow(/above the relay fee/);
     });
   });
 

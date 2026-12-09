@@ -100,6 +100,9 @@ Optional params:
 
 Use `leastIn` as the minimum amount in the input field.
 
+The terms last a day past the ICE deadline. A relay waiting out Ethereum gas still swaps within
+that day; only after it is the ETH refunded.
+
 ## TWAP
 
 ```ts
@@ -119,6 +122,9 @@ const trade = await intents.twap({
   the route minimum.
 - `amountOut`, `minAmountOut` are totals over all trades; `fees` are per order.
 - A TWAP has no ICE deadline. It runs until its trades are done or it is closed.
+- Its terms last a day past the last trade, so the last one, too, has a day to relay and swap.
+- While Ethereum gas is above the relay fee, only a TWAP running at least a day is accepted
+  (`tranches × period × 2.2 s`); a shorter one reports `GasSpike`.
 
 ## Build and sign
 
@@ -130,7 +136,8 @@ const req = await trade.buildCall();
 
 `buildCall()` fixes the terms (fresh quote id, deadlines from now), derives the deposit account `A`,
 makes the 1Click deposit and re-reads the relay fee. It throws when the order no longer clears
-`least`, e.g. after gas rose: estimate again then.
+`least`, e.g. after gas rose: estimate again then. It also throws when Ethereum gas rose above the
+relay fee since the estimate, for a swap or a TWAP under a day.
 
 Call `buildCall()` only when the user confirms. Every call creates a new action and a new 1Click
 deposit.
@@ -166,6 +173,7 @@ Reported in `trade.errors`. Unsupported assets, network failures and failed chec
 | `InvalidPeriod`            | TWAP period under 15 blocks                      | Raise `period`                      |
 | `InvalidTranches`          | TWAP tranche count not a positive integer        | Fix `tranches`                      |
 | `WethTwap`                 | TWAP selling WETH, which ICE refuses             | Swap instead, or pick another asset |
+| `GasSpike`                 | Ethereum gas above the relay fee now             | Try later, or a TWAP of a day+      |
 
 ## Close a TWAP
 
@@ -177,6 +185,9 @@ const calls = await intents.closeCalls(req.terms, 3600); // [close] from the own
 - After it, the router pays out `A` and refunds its ETH to `refundTo`.
 - The ICE intent keeps trading until removed: batch `Intent.remove_intent({ id })` with the close.
 - Throws when the terms are already closed.
+- Ends a swap early too: a user who will not wait out a relay closes with delay 0, and the ETH in
+  `A` refunds without waiting for the deadline. ETH still waiting for its relay on Ethereum is
+  refunded once it lands.
 
 Without persisted terms, decode them from scan:
 
@@ -202,4 +213,5 @@ scanned?.payouts;
   decimals for outputs.
 - `slippage` is percent (1 = 1%), as in sdk-next. `floorBps` and `maxSlippageBps` are bps.
 - The relay fee is a fixed fee per order, priced from Ethereum's 7-day gas level: it moves slowly,
-  and a gas spike leaves it unchanged.
+  and a gas spike leaves it unchanged. An order relays only while gas costs no more than it, so in a
+  spike it waits instead.

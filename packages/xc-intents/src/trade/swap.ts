@@ -10,7 +10,8 @@ import type { TradeContext } from './types';
  * Estimates a swap: the whole amount sold at once, never partially.
  *
  * - Fill multiplier 2; payout at the route minimum
- * - Terms outlive the ICE intent by a grace hour
+ * - Terms outlive the ICE intent by a grace day, so a relay waiting out gas still swaps
+ * - Refused while gas is above the relay fee
  * - `buildCall` yields an ICE swap into WETH, or `dispatch` calldata for WETH itself
  *
  * @param ctx - trade context
@@ -25,6 +26,7 @@ export async function swap(
     amountInPerTrade: params.amountIn,
     maxFillMultiplier: MIN_FILL_MULTIPLIER,
     minDelivery: routeMin > 0n ? routeMin : 1n,
+    runS: 0,
     errors: [],
   }));
 

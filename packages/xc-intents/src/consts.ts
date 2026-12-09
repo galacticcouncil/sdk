@@ -55,11 +55,34 @@ export const DEFAULT_FLOOR_BPS = 2000;
 /** Default ICE swap lifetime, minutes. */
 export const DEFAULT_SWAP_DEADLINE_MIN = 60;
 
-/** Swap terms outlive the ICE intent by this, seconds. */
-export const SWAP_TERMS_GRACE_S = 3600;
+/**
+ * Swap terms outlive the ICE intent by this, seconds.
+ *
+ * - The router's order price lasts a day: a relay waiting out a gas spike still swaps
+ */
+export const SWAP_TERMS_GRACE_S = 86_400;
 
-/** TWAP terms outlive the last tranche by this, seconds. */
-export const TWAP_TERMS_GRACE_S = 7200;
+/**
+ * TWAP terms outlive the last tranche by this, seconds.
+ *
+ * - The last tranche gets the router's full day to relay and swap
+ */
+export const TWAP_TERMS_GRACE_S = 86_400;
+
+/**
+ * Relay headroom, bps: gas now × this must fit the fee for an order to relay at once.
+ *
+ * - Room for gas to rise between placing the order and its relay
+ */
+export const RELAY_HEADROOM_BPS = 12_000n;
+
+/**
+ * Least run, seconds, of an order placed while gas is above the fee.
+ *
+ * - A swap (no run) or a shorter TWAP is refused: its relays could outlast the grace and refund
+ * - Longest wait for gas to fit the fee: 24.2 h in 2026, 44.8 h in 2025
+ */
+export const MIN_SPIKE_RUN_S = 86_400;
 
 /** Least TWAP period ICE accepts, blocks. */
 export const MIN_TWAP_PERIOD = 15;

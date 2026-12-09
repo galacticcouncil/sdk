@@ -98,6 +98,8 @@ export enum XcIntentsError {
   InvalidTranches = 'InvalidTranches',
   /** ICE can't TWAP WETH itself */
   WethTwap = 'WethTwap',
+  /** Ethereum gas is above the relay fee now: a swap or a TWAP under a day could refund */
+  GasSpike = 'GasSpike',
 }
 
 /** Fees outside the user's slippage, disclosed before signing. */

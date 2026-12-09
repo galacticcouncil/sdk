@@ -72,7 +72,7 @@ export function twapFillMultiplier(tranches: number): number {
 }
 
 /**
- * Swap terms deadline: the ICE deadline plus a grace hour.
+ * Swap terms deadline: the ICE deadline plus a grace day.
  *
  * @param iceDeadlineMs - ICE intent deadline, unix ms
  */
@@ -81,7 +81,7 @@ export function swapDeadline(iceDeadlineMs: bigint): bigint {
 }
 
 /**
- * TWAP terms deadline: the schedule's length plus two grace hours.
+ * TWAP terms deadline: the schedule's length plus a grace day.
  *
  * @param startMs - submission time, unix ms
  * @param tranches - number of trades

@@ -40,7 +40,7 @@ changing any field makes a new action.
 | `maxFillMultiplier` | swap 2; TWAP the tranche count, clamped to 2..100                        |
 | `minOutPerIn`       | live `outPerIn` less `floorBps` (default 2000)                           |
 | `minDelivery`       | swap: route minimum (1 without one); TWAP: user's, at least the minimum  |
-| `deadline`          | swap: ICE deadline + 1 h; TWAP: start + tranches × period × 2.2 s + 2 h   |
+| `deadline`          | swap: ICE deadline + 24 h; TWAP: start + tranches × period × 2.2 s + 24 h |
 | `recipientKind`     | 0 withdraw to the asset's chain, 1 NEAR intents account                  |
 | `refundTo`          | checksummed Ethereum address                                             |
 | `destinationAsset`  | intents ledger id                                                        |
@@ -84,8 +84,24 @@ own. A balance under the route minimum cannot be withdrawn, and a refund moves E
 way, nothing strands in `A`. A `minDelivery` above the minimum still batches payouts, as whatever is
 left is at least one order.
 
-`C` moves with Ethereum gas several times a day. It is read at estimate and again in `buildCall()`,
-never cached.
+`C` follows Ethereum's 7-day gas level. It is read at estimate and again in `buildCall()`, never
+cached.
+
+## Gas spikes
+
+The relayer relays an order only while it costs no more than `C`; otherwise the order waits for gas
+to drop, and an order still waiting past the terms deadline refunds. The grace of a day after the
+ICE deadline or the last trade matches the router's order price, a day, so a waiting relay still
+swaps.
+
+```
+relayNow = gasLimit × (spotGasPrice + tip) × 1.2 ≤ C      tip = gasPriceWei − levelGasPriceWei
+```
+
+All from `/v2/relay-fee`. While `relayNow` is false, a swap and a TWAP running under a day
+(`tranches × period × 2.2 s`) report `GasSpike`, and `buildCall()` checks again. The 1.2 headroom
+leaves room for gas to rise between placing the order and its relay. On 2026 gas `relayNow` was
+false 14% of the time, and the longest wait for gas to fit the fee was 24.2 h (44.8 h in 2025).
 
 ## ICE intents
 
@@ -107,7 +123,7 @@ which refuses WETH → WETH: the owner approves the dispatcher on the WETH preco
 2. Derive `least`, `minWethOut`, expected and worst-case output; collect viability errors.
 3. `buildCall()`: fix the terms with a fresh quote id and deadlines from now, encode and cross-check
    them, derive `A`, then in parallel make the 1Click deposit `0xN`, re-read `C` and the order base. Refuse when the
-   estimate has errors or the order no longer clears `least`. Return the ICE `Tx` (`kind: 'intent'`)
+   estimate has errors, the order no longer clears `least`, or gas now refuses it (`GasSpike`). Return the ICE `Tx` (`kind: 'intent'`)
    or the WETH `dispatch` calls (`kind: 'dispatch'`).
 
 No 1Click deposit is made during estimates: only `buildCall()` commits to terms.
@@ -128,6 +144,7 @@ Reported on the trade, not thrown. Unsupported assets, network failures and fail
 | `InvalidPeriod`            | TWAP period under 15 blocks                               |
 | `InvalidTranches`          | TWAP tranche count not a positive integer                 |
 | `WethTwap`                 | TWAP selling WETH, which ICE refuses                      |
+| `GasSpike`                 | `relayNow` false, for a swap or a TWAP under a day        |
 
 Shielded Zcash addresses (`zs…`, `u1…`) are rejected as recipients.
 

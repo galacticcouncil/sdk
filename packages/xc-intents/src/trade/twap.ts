@@ -1,6 +1,11 @@
 import { sor } from '@galacticcouncil/sdk-next';
 
-import { DEFAULT_TWAP_PERIOD, MIN_TWAP_PERIOD, WETH_ASSET_ID } from '../consts';
+import {
+  BLOCK_TIME_MS,
+  DEFAULT_TWAP_PERIOD,
+  MIN_TWAP_PERIOD,
+  WETH_ASSET_ID,
+} from '../consts';
 import { twapDeadline, twapFillMultiplier } from '../terms/build';
 import { XcIntentsError, type TwapParams, type XcIntentsTrade } from '../types';
 
@@ -40,6 +45,7 @@ function twapSchedule(
     amountInPerTrade: params.amountIn / BigInt(tranches),
     maxFillMultiplier: twapFillMultiplier(tranches),
     minDelivery,
+    runS: (tranches * period * BLOCK_TIME_MS) / 1000,
     errors,
   };
 }
@@ -50,6 +56,7 @@ function twapSchedule(
  * - Each trade is sized like a swap: its floor output reaches the route minimum
  * - So no remainder strands in `A`; a `minDelivery` above it batches payouts
  * - Tranches and period are the user's, so the order is built from one trade's quote
+ * - While gas is above the relay fee, refused unless it runs at least a day
  *
  * @param ctx - trade context
  * @param params - what the user asks for

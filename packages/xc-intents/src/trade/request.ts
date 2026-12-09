@@ -2,13 +2,13 @@ import type { Hex } from 'viem';
 
 import { WETH_ASSET_ID, WETH_ERC20 } from '../consts';
 import { ERC20_ABI, forwardData } from '../dispatcher';
-import { depositAddressOf, oneClickDeposit, relayFeeCeiling } from '../quote';
+import { depositAddressOf, oneClickDeposit, relayFeeQuote } from '../quote';
 import { buildTerms } from '../terms/build';
 import type { XcIntentsRequest } from '../types';
 
 import { buildDispatchCalls } from './builder';
 import type { Estimate, IntentPlan, TradeContext } from './types';
-import { forwardOf, minOrderWeth } from './utils';
+import { forwardOf, gasSpikeRefuses, minOrderWeth } from './utils';
 
 /**
  * Fixes the terms of an estimate and builds what the owner signs.
@@ -17,6 +17,7 @@ import { forwardOf, minOrderWeth } from './utils';
  * - Terms are encoded locally and on the dispatcher, and must agree
  * - `0xN` is used only once its quote names `A` as recipient and refund
  * - The relay ceiling is re-read; a rise past the order refuses the build
+ * - So is gas: above the relay fee, a swap or a TWAP under a day is refused
  * - WETH itself becomes approve + `dispatch` calldata; anything else an ICE intent
  *
  * @param ctx - trade context
@@ -53,11 +54,17 @@ export async function buildRequest(
   const { encoded, authPath } = await ctx.dispatcher.encode(terms);
   const depositAccount = await ctx.router.deriveAccount(authPath);
 
-  const [deposit, maxRelayFee, orderBase] = await Promise.all([
+  const [deposit, relay, orderBase] = await Promise.all([
     oneClickDeposit(depositAccount),
-    relayFeeCeiling(ctx.quoterUrl),
+    relayFeeQuote(ctx.quoterUrl),
     ctx.dispatcher.orderBase(),
   ]);
+  if (gasSpikeRefuses(relay.relayNow, est.schedule.runS)) {
+    throw new Error(
+      'Ethereum gas is above the relay fee now: try later, or a TWAP of at least a day'
+    );
+  }
+  const maxRelayFee = relay.ceiling;
   const depositAddress = depositAddressOf(deposit, depositAccount);
 
   const least = minOrderWeth(

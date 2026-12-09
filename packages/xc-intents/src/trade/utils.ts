@@ -1,6 +1,12 @@
 import { hexToBytes, type Hex } from 'viem';
 
-import { BPS, FILL_TOLERANCE_BPS, TRIM_UNIT, WETH_ASSET_ID } from '../consts';
+import {
+  BPS,
+  FILL_TOLERANCE_BPS,
+  MIN_SPIKE_RUN_S,
+  TRIM_UNIT,
+  WETH_ASSET_ID,
+} from '../consts';
 import type { OrderBase } from '../dispatcher';
 
 import type { TradeContext } from './types';
@@ -18,6 +24,20 @@ const ceilDiv = (a: bigint, b: bigint) => (a + b - 1n) / b;
 export function underSlippage(amountOut: bigint, slippage = 1): bigint {
   const bps = BigInt(Math.round(slippage * 100));
   return (amountOut * (BPS - bps)) / BPS;
+}
+
+/**
+ * Whether gas refuses an order now.
+ *
+ * - Only while the relay fee does not cover a relay now
+ * - Then a swap, or a TWAP running under `MIN_SPIKE_RUN_S`, is refused: its relays could outlast
+ *   the grace and refund
+ *
+ * @param relayNow - the fee covers a relay now, with headroom
+ * @param runS - seconds from the first trade to the last; 0 for a swap
+ */
+export function gasSpikeRefuses(relayNow: boolean, runS: number): boolean {
+  return !relayNow && runS < MIN_SPIKE_RUN_S;
 }
 
 /**

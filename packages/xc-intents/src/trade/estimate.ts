@@ -6,7 +6,7 @@ import {
   PAYOUT_FEES,
   WETH_ASSET_ID,
 } from '../consts';
-import { relayFeeCeiling } from '../quote';
+import { relayFeeQuote } from '../quote';
 import { floorOf, refundAddress } from '../terms/build';
 import { RecipientKind } from '../terms/types';
 import {
@@ -20,6 +20,7 @@ import type { Estimate, Schedule, TradeContext } from './types';
 import {
   estimateOut,
   floorOut,
+  gasSpikeRefuses,
   minOrderWeth,
   underSlippage,
   wethIn,
@@ -31,6 +32,7 @@ import {
  * - Viability problems land in `errors`; config and network failures throw
  * - Every order's floor output reaches the route minimum, so it pays out alone
  * - Reads the rate, route, relay ceiling, order cost and the Hydration sell
+ * - `GasSpike` while gas is above the relay fee, for a swap or a TWAP under a day
  * - Makes no 1Click deposit: terms are fixed only in `buildCall`
  *
  * @param ctx - trade context
@@ -59,18 +61,18 @@ export async function estimate(
   const maxSlippageBps = params.maxSlippageBps ?? DEFAULT_MAX_SLIPPAGE_BPS;
   const errors: XcIntentsError[] = [];
 
-  const [routes, outPerIn, maxRelayFee, orderBase, recipientOk] =
-    await Promise.all([
-      ctx.router.utxoRoutes(),
-      ctx.dispatcher.outPerIn(asset),
-      relayFeeCeiling(ctx.quoterUrl),
-      ctx.dispatcher.orderBase(),
-      ctx.router.checkRecipient(asset, recipientKind, params.recipient).then(
-        () => true,
-        () => false
-      ),
-    ]);
+  const [routes, outPerIn, relay, orderBase, recipientOk] = await Promise.all([
+    ctx.router.utxoRoutes(),
+    ctx.dispatcher.outPerIn(asset),
+    relayFeeQuote(ctx.quoterUrl),
+    ctx.dispatcher.orderBase(),
+    ctx.router.checkRecipient(asset, recipientKind, params.recipient).then(
+      () => true,
+      () => false
+    ),
+  ]);
 
+  const maxRelayFee = relay.ceiling;
   if (!recipientOk) errors.push(XcIntentsError.RecipientRejected);
   try {
     refundAddress(params.refundTo);
@@ -84,6 +86,9 @@ export async function estimate(
   const routeMin = route ? BigInt(route.min_amount) : 0n;
   const schedule = plan(routeMin);
   errors.push(...schedule.errors);
+  if (gasSpikeRefuses(relay.relayNow, schedule.runS)) {
+    errors.push(XcIntentsError.GasSpike);
+  }
 
   const rate = outPerIn ?? 0n;
   const minOutPerIn = floorOf(rate, params.floorBps ?? DEFAULT_FLOOR_BPS);

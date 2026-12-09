@@ -74,6 +74,8 @@ const calls = await intents.closeCalls(req.terms, 3600); // [close] from the own
 - `slippage` is in **percent** (1 = 1%), as in `sdk-next`. `floorBps` and `maxSlippageBps` are bps.
 - `buildCall()` re-reads the relay fee ceiling and refuses when it rose past the order. Estimate
   again then.
+- While Ethereum gas is above the relay fee, a swap or a TWAP running under a day reports
+  `GasSpike`, and `buildCall()` refuses it: its relay would wait and could outlast the terms.
 - Fees outside the user's slippage are in `trade.fees`: the relay ceiling, the dispatcher's order
   cost, and the payout fee on the destination chain.
 - `intents.trade(authPath)` fetches a trade from scan; `termsFromTrade` decodes its terms for close.

@@ -47,14 +47,14 @@ describe('terms build', () => {
     expect(twapFillMultiplier(500)).toBe(100);
   });
 
-  it('swap deadline: the ICE deadline plus an hour', () => {
-    expect(swapDeadline(1_700_000_000_000n)).toBe(1_700_003_600n);
+  it('swap deadline: the ICE deadline plus a day', () => {
+    expect(swapDeadline(1_700_000_000_000n)).toBe(1_700_086_400n);
   });
 
-  it('twap deadline: the schedule plus two hours', () => {
+  it('twap deadline: the schedule plus a day', () => {
     // 10 trades × 150 blocks × 2.2 s = 3300 s
     expect(twapDeadline(1_700_000_000_000, 10, 150)).toBe(
-      1_700_000_000n + 3300n + 7200n
+      1_700_000_000n + 3300n + 86_400n
     );
   });
 

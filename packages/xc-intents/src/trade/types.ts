@@ -28,6 +28,8 @@ export interface Schedule {
   amountInPerTrade: bigint;
   maxFillMultiplier: number;
   minDelivery: bigint;
+  /** Seconds from the first trade to the last; 0 for a swap */
+  runS: number;
   errors: XcIntentsError[];
 }
 
