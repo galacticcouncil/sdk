@@ -212,6 +212,7 @@ scanned?.payouts;
 - Amounts are bigints in the smallest unit: input asset decimals, wei for WETH and fees, destination
   decimals for outputs.
 - `slippage` is percent (1 = 1%), as in sdk-next. `floorBps` and `maxSlippageBps` are bps.
-- The relay fee is a fixed fee per order, priced from Ethereum's 7-day gas level: it moves slowly,
-  and a gas spike leaves it unchanged. An order relays only while gas costs no more than it, so in a
+- The relay fee is a ceiling per order, priced from Ethereum's 7-day gas level: it moves slowly,
+  and a gas spike leaves it unchanged. The relayer claims its gas plus a margin, at most the
+  ceiling; the rest of the ceiling goes on into the swap. An order relays only while gas costs no more than it, so in a
   spike it waits instead.

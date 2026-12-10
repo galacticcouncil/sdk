@@ -1,5 +1,11 @@
 # @galacticcouncil/xc-intents
 
+## 0.4.0
+
+### Minor Changes
+
+- intents: expose relay fee at current gas
+
 ## 0.3.0
 
 ### Minor Changes
