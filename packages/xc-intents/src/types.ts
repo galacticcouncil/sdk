@@ -106,6 +106,8 @@ export enum XcIntentsError {
 export interface XcIntentsFees {
   /** Relay ceiling per order, wei */
   maxRelayFee: bigint;
+  /** Relay at the moment's gas per order, wei: moves every block, at most `maxRelayFee` is taken */
+  relayFee: bigint;
   /** Rail delivery plus Wormhole fee per order, wei */
   orderCost: bigint;
   /** Payout on the destination chain, destination units */

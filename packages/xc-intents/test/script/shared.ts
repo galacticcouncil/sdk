@@ -141,7 +141,7 @@ export function printTrade(trade: XcIntentsTrade) {
   );
   console.log(`   route min ${out(d.routeMin)}`);
   console.log(
-    `   fees      relay ≤ ${eth(fees.maxRelayFee)}, order ${eth(fees.orderCost)}, payout ${out(fees.payout)}`
+    `   fees      relay ${eth(fees.relayFee)} (≤ ${eth(fees.maxRelayFee)}), order ${eth(fees.orderCost)}, payout ${out(fees.payout)}`
   );
   if (trade.errors.length) {
     console.log(`   errors    ${trade.errors.join(', ')}`);

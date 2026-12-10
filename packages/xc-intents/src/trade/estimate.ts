@@ -157,6 +157,7 @@ export async function estimate(
     sell,
     fees: {
       maxRelayFee,
+      relayFee: relay.costNow,
       orderCost: orderBase.cost,
       payout: destination.payoutFee,
     },

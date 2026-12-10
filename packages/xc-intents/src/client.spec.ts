@@ -189,6 +189,7 @@ describe('XcIntentsClient', () => {
       expect(trade.amountOut).toBeGreaterThan(trade.minAmountOut);
       expect(trade.fees).toEqual({
         maxRelayFee: CEILING,
+        relayFee: RELAY_GAS * (CALM + 1_000n),
         orderCost: COST,
         payout: 20_000n,
       });

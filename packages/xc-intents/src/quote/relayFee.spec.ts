@@ -40,10 +40,19 @@ describe('relayFeeQuote', () => {
     global.fetch = quoter(LEVEL) as any;
     await expect(relayFeeQuote('https://q')).resolves.toEqual({
       ceiling: FEE,
+      costNow: GAS * (LEVEL + TIP),
       relayNow: true,
     });
     global.fetch = quoter(LEVEL + 1n) as any;
     expect((await relayFeeQuote('https://q')).relayNow).toBe(false);
+  });
+
+  it('prices the relay now at gas now, without margin', async () => {
+    const spot = 3n * LEVEL;
+    global.fetch = quoter(spot) as any;
+    const q = await relayFeeQuote('https://q');
+    expect(q.costNow).toBe(GAS * (spot + TIP));
+    expect(q.ceiling).toBe(FEE);
   });
 
   it('throws on a quoter error', async () => {
