@@ -32,6 +32,7 @@ export class IntentOrderTxBuilder extends TxBuilder {
    * Pins the least output of each TWAP trade.
    *
    * - Takes precedence over the slippage-derived floor
+   * - Floored at the output asset's ED
    * - Ignored by DCA, which floors at the output asset's ED
    *
    * @param amount - least `asset_out` per trade, in its smallest unit
@@ -120,13 +121,15 @@ export class IntentOrderTxBuilder extends TxBuilder {
       amountIn,
       assetIn,
       assetOut,
+      assetOutEd,
       tradeAmountIn,
       tradeAmountOut,
       tradePeriod,
     } = this.order;
 
     const slippage = calc.getFraction(tradeAmountOut, this.slippagePct);
-    const minAmountOut = this._minAmountOut ?? tradeAmountOut - slippage;
+    const quotedMinOut = this._minAmountOut ?? tradeAmountOut - slippage;
+    const minAmountOut = quotedMinOut > assetOutEd ? quotedMinOut : assetOutEd;
 
     const dca = Enum('Dca', {
       asset_in: assetIn,
