@@ -20,10 +20,13 @@ export type TProtocolFeeParams =
 
 export type TOmnipoolAsset = HydrationQueries['Omnipool']['Assets']['Value'];
 
+export type TSlipFeeLevels = { levelIn: number; levelOut: number };
+
 export interface OmniSnapshot {
   dynamicFees: { asset: number; fee: TDynamicFees }[];
   emaOracles: { pair: [number, number]; oracle: TEmaOracle }[];
   assetFeeParams: TAssetFeeParams;
   protocolFeeParams: TProtocolFeeParams;
   maxSlipFee: number;
+  slipFeeLevels?: { asset: number; levels: TSlipFeeLevels }[];
 }

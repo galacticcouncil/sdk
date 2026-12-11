@@ -52,7 +52,9 @@ export class OmniMath {
     amountOut: string,
     assetFee: string,
     protocolFee: string,
-    maxSlipFee: string
+    maxSlipFee: string,
+    assetInSlipFeeLevel?: string,
+    assetOutSlipFeeLevel?: string
   ): string {
     return calculate_in_given_out(
       assetInBalance,
@@ -64,7 +66,9 @@ export class OmniMath {
       amountOut,
       assetFee,
       protocolFee,
-      maxSlipFee
+      maxSlipFee,
+      assetInSlipFeeLevel,
+      assetOutSlipFeeLevel
     );
   }
 
@@ -74,7 +78,8 @@ export class OmniMath {
     assetOutShares: string,
     amountOut: string,
     assetFee: string,
-    maxSlipFee: string
+    maxSlipFee: string,
+    assetOutSlipFeeLevel?: string
   ): string {
     return calculate_lrna_in_given_out(
       assetOutBalance,
@@ -82,7 +87,8 @@ export class OmniMath {
       assetOutShares,
       amountOut,
       assetFee,
-      maxSlipFee
+      maxSlipFee,
+      assetOutSlipFeeLevel
     );
   }
 
@@ -96,7 +102,9 @@ export class OmniMath {
     amountIn: string,
     assetFee: string,
     protocolFee: string,
-    maxSlipFee: string
+    maxSlipFee: string,
+    assetInSlipFeeLevel?: string,
+    assetOutSlipFeeLevel?: string
   ): string {
     return calculate_out_given_in(
       assetInBalance,
@@ -108,7 +116,9 @@ export class OmniMath {
       amountIn,
       assetFee,
       protocolFee,
-      maxSlipFee
+      maxSlipFee,
+      assetInSlipFeeLevel,
+      assetOutSlipFeeLevel
     );
   }
 
@@ -118,7 +128,8 @@ export class OmniMath {
     assetOutShares: string,
     amountOut: string,
     assetFee: string,
-    maxSlipFee: string
+    maxSlipFee: string,
+    assetOutSlipFeeLevel?: string
   ): string {
     return calculate_out_given_lrna_in(
       assetOutBalance,
@@ -126,7 +137,8 @@ export class OmniMath {
       assetOutShares,
       amountOut,
       assetFee,
-      maxSlipFee
+      maxSlipFee,
+      assetOutSlipFeeLevel
     );
   }
 

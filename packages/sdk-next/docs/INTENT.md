@@ -66,6 +66,8 @@ const tx = await factory
 ```
 
 Slippage is encoded on-chain as `slippagePct * 10_000` (basis-points × 100).
+For TWAP orders, `withMinAmountOut` overrides the slippage-derived minimum;
+the output asset's existential deposit remains the floor.
 
 ## Tx shape
 
@@ -84,4 +86,4 @@ type Tx = {
 ## Requirements
 
 - `withBeneficiary(...)` is required — used for Aave debt check.
-- The underlying chain api is `apiIce` (`hydrationIce` descriptor) — make sure descriptors are built (`packages/descriptors`).
+- The underlying chain api uses the `hydration` descriptor — make sure descriptors are built (`packages/descriptors`).

@@ -5,6 +5,15 @@ import {
   TWAP_EXECUTION_INTERVAL_MS,
   TWAP_MAX_DURATION,
 } from './const';
+import { TradeOrderError } from './types';
+
+import {
+  IPoolCtxProvider,
+  PoolBase,
+  PoolFee,
+  PoolFees,
+  PoolType,
+} from '../pool';
 
 /** Nominal rate and floor of the 2s runtime */
 const BLOCK_TIME = 2_000;
@@ -223,5 +232,65 @@ describe('TradeScheduler cadence on the 6s runtime', () => {
 
     /** the cap must be schedulable: every trade needs minimalPeriod blocks */
     expect(res * MIN_SPACING_6S).toBeLessThanOrEqual(HOUR);
+  });
+});
+
+describe('TradeScheduler pool errors', () => {
+  const UNIT = 10n ** 12n;
+
+  const token = (id: number, balance: bigint) => ({
+    id,
+    balance,
+    decimals: 12,
+    existentialDeposit: 1000n,
+    type: 'Token',
+  });
+
+  /** aToken 1001 reaches reserve 5 only by unwrapping; the XYK pool prices it */
+  const ctx = (reserveLiquidity: bigint): IPoolCtxProvider => ({
+    getPools: async () =>
+      [
+        {
+          address: 'aave',
+          type: PoolType.Aave,
+          tokens: [token(5, reserveLiquidity), token(1001, 1_000_000n * UNIT)],
+          maxInRatio: 0n,
+          maxOutRatio: 0n,
+          minTradingLimit: 0n,
+        },
+        {
+          address: 'xyk',
+          type: PoolType.XYK,
+          tokens: [token(1001, 1_000_000n * UNIT), token(0, 1_000_000n * UNIT)],
+          maxInRatio: 3n,
+          maxOutRatio: 3n,
+          minTradingLimit: 1000n,
+        },
+      ] as PoolBase[],
+    getPoolFees: async () =>
+      ({ exchangeFee: [3, 1000] as PoolFee }) as PoolFees,
+  });
+
+  const orders = (scheduler: TradeScheduler) =>
+    Promise.all([
+      scheduler.getDcaOrder(1001, 5, '30000', DAY),
+      scheduler.getTwapSellOrder(1001, 5, '30000'),
+      scheduler.getOpenBudgetDcaOrder(1001, 5, '10000', HOUR),
+    ]);
+
+  it('flags an order whose trade cannot execute', async () => {
+    const drained = new TradeScheduler(ctx(0n));
+
+    for (const order of await orders(drained)) {
+      expect(order.errors).toEqual([TradeOrderError.OrderNotExecutable]);
+    }
+  });
+
+  it('leaves an executable order clean', async () => {
+    const liquid = new TradeScheduler(ctx(1_000_000n * UNIT));
+
+    for (const order of await orders(liquid)) {
+      expect(order.errors).toEqual([]);
+    }
   });
 });

@@ -8,6 +8,7 @@ import {
   TWAP_MAX_DURATION,
 } from './const';
 import {
+  Trade,
   TradeDcaOrder,
   TradeOrder,
   TradeOrderError,
@@ -113,6 +114,7 @@ export class TradeScheduler {
     if (dca.amountIn < assetInEd || dca.amountOut < assetOutEd) {
       errors.push(TradeOrderError.OrderTooSmall);
     }
+    errors.push(...this.getTradeErrors(dca));
 
     const amountOut = dca.amountOut * BigInt(tradeCount);
     const tradePeriod = this.toBlockPeriod(frequency);
@@ -256,6 +258,7 @@ export class TradeScheduler {
     if (trade.amountIn < assetInEd || trade.amountOut < assetOutEd) {
       errors.push(TradeOrderError.OrderTooSmall);
     }
+    errors.push(...this.getTradeErrors(trade));
 
     const tradePeriod = this.toBlockPeriod(periodMs);
     const tradeRoute = TradeRouteBuilder.build(swaps);
@@ -346,6 +349,7 @@ export class TradeScheduler {
     } else if (isOrderImpactTooBig) {
       errors.push(TradeOrderError.OrderImpactTooBig);
     }
+    errors.push(...this.getTradeErrors(twap));
 
     const amountOut = twap.amountOut * BigInt(tradeCount);
     const tradeFee = twap.tradeFee * BigInt(tradeCount);
@@ -433,6 +437,18 @@ export class TradeScheduler {
     const noOfBlocks = periodMsec / this.blockTime;
     const estPeriod = Math.round(noOfBlocks);
     return Math.max(estPeriod, this.minimalPeriod);
+  }
+
+  /**
+   * Order errors raised by the single trade an order repeats.
+   *
+   * - A trade whose route carries a pool error cannot execute
+   *
+   * @param trade - quote of one trade of the order
+   */
+  private getTradeErrors(trade: Trade): TradeOrderError[] {
+    const isFailing = trade.swaps.some((swap) => swap.errors.length > 0);
+    return isFailing ? [TradeOrderError.OrderNotExecutable] : [];
   }
 
   /**

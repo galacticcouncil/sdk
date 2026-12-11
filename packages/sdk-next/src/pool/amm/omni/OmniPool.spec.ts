@@ -1,4 +1,8 @@
-import { OmniPool } from './OmniPool';
+import { fmt } from '../../../utils';
+
+import { OmniPool, OmniPoolFees } from './OmniPool';
+
+const { FeeUtils } = fmt;
 
 import { omniPool } from '../../../../test/data';
 
@@ -46,5 +50,83 @@ describe('Omnipool', () => {
 
     expect(ksmToHdxSell).toStrictEqual(hdxToKsmBuy);
     expect(ksmToHdxBuy).toStrictEqual(hdxToKsmSell);
+  });
+});
+
+describe('Omnipool slip fee levels', () => {
+  const pool = OmniPool.fromPool(omniPool);
+  const fees = (levels: Partial<OmniPoolFees> = {}): OmniPoolFees => ({
+    assetFee: FeeUtils.fromPermill(2500),
+    protocolFee: FeeUtils.fromPermill(500),
+    maxSlipFee: FeeUtils.fromPermill(250000),
+    ...levels,
+  });
+  const hdxToDot = pool.parsePair(0, 5);
+  const lrnaToDot = pool.parsePair(1, 5);
+  const amountIn = 1_000_000n * 10n ** 12n;
+  const amountOut = 1_000n * 10n ** 10n;
+
+  it('Should quote the default level like no level', () => {
+    const plain = pool.calculateOutGivenIn(hdxToDot, amountIn, fees());
+    const full = pool.calculateOutGivenIn(
+      hdxToDot,
+      amountIn,
+      fees({ assetInSlipFeeLevel: 100, assetOutSlipFeeLevel: 100 })
+    );
+    expect(full).toStrictEqual(plain);
+  });
+
+  it('Should charge more slip for a raised level on either side', () => {
+    const plain = pool.calculateOutGivenIn(hdxToDot, amountIn, fees());
+    const raisedIn = pool.calculateOutGivenIn(
+      hdxToDot,
+      amountIn,
+      fees({ assetInSlipFeeLevel: 200 })
+    );
+    const raisedOut = pool.calculateOutGivenIn(
+      hdxToDot,
+      amountIn,
+      fees({ assetOutSlipFeeLevel: 200 })
+    );
+    expect(raisedIn < plain).toBe(true);
+    expect(raisedOut < plain).toBe(true);
+
+    const buy = pool.calculateInGivenOut(hdxToDot, amountOut, fees());
+    const buyRaised = pool.calculateInGivenOut(
+      hdxToDot,
+      amountOut,
+      fees({ assetInSlipFeeLevel: 200, assetOutSlipFeeLevel: 200 })
+    );
+    expect(buyRaised > buy).toBe(true);
+  });
+
+  it('Should drop the slip fee at level 0', () => {
+    const noSlip = pool.calculateOutGivenIn(hdxToDot, amountIn, {
+      ...fees(),
+      maxSlipFee: FeeUtils.fromPermill(0),
+    });
+    const zero = pool.calculateOutGivenIn(
+      hdxToDot,
+      amountIn,
+      fees({ assetInSlipFeeLevel: 0, assetOutSlipFeeLevel: 0 })
+    );
+    expect(zero).toStrictEqual(noSlip);
+  });
+
+  it('Should apply the out level to hub asset trades', () => {
+    const lrnaIn = 10_000n * 10n ** 12n;
+    const plain = pool.calculateOutGivenIn(lrnaToDot, lrnaIn, fees());
+    const raised = pool.calculateOutGivenIn(
+      lrnaToDot,
+      lrnaIn,
+      fees({ assetOutSlipFeeLevel: 200 })
+    );
+    const ignored = pool.calculateOutGivenIn(
+      lrnaToDot,
+      lrnaIn,
+      fees({ assetInSlipFeeLevel: 200 })
+    );
+    expect(raised < plain).toBe(true);
+    expect(ignored).toStrictEqual(plain);
   });
 });

@@ -6,6 +6,7 @@ import {
   HYDRATION_SS58_PREFIX,
   RUNTIME_DECIMALS,
 } from '@galacticcouncil/common';
+import { HydrationQueries } from '@galacticcouncil/descriptors';
 import { fixed_from_rational } from '@galacticcouncil/math-liquidity-mining';
 
 import { SYSTEM_ASSET_ID } from '../consts';
@@ -19,6 +20,16 @@ import { RewardClaimSimulator } from './RewardClaimSimulator';
 
 import { DEFAULT_ORACLE_PRICE, RELAY_BLOCK_TIME } from './const';
 import { Farm, OmnipoolFarm, YieldFarmEntry } from './types';
+
+type OmnipoolActiveYieldFarm =
+  HydrationQueries['OmnipoolWarehouseLM']['ActiveYieldFarm'];
+type IsolatedActiveYieldFarm =
+  HydrationQueries['XYKWarehouseLM']['ActiveYieldFarm'];
+type ActiveYieldFarmEntry =
+  | { keyArgs: OmnipoolActiveYieldFarm['KeyArgsOut']; value: number }
+  | { keyArgs: IsolatedActiveYieldFarm['KeyArgsOut']; value: number };
+
+type FarmIds = Pick<YieldFarmEntry, 'global_farm_id' | 'yield_farm_id'>;
 
 const secondsInYear = Big(365.2425).times(24).times(60).times(60);
 
@@ -238,155 +249,173 @@ export class LiquidityMiningApi {
     };
   }
 
-  async getAllOmnipoolFarms() {
-    const activeYieldFarmIds = await this.client.getAllOmnipooFarms();
+  /**
+   * Map an active yield farm entry to its farm ids.
+   *
+   * @param entry - `ActiveYieldFarm` entry keyed by (pool, global farm)
+   */
+  private toFarmIds({ keyArgs, value }: ActiveYieldFarmEntry): FarmIds {
+    return { global_farm_id: keyArgs[1], yield_farm_id: value };
+  }
 
-    const poolIds = activeYieldFarmIds.reduce<string[]>(
-      (acc, activeYieldFarmId) =>
-        acc.includes(activeYieldFarmId.keyArgs[0].toString())
-          ? acc
-          : [...acc, activeYieldFarmId.keyArgs[0].toString()],
-      []
-    );
+  /**
+   * Group active yield farm entries by pool.
+   *
+   * @param entries - `ActiveYieldFarm` entries keyed by (pool, global farm)
+   */
+  private groupByPool(entries: ActiveYieldFarmEntry[]) {
+    const pools = new Map<string, FarmIds[]>();
+    for (const entry of entries) {
+      const poolId = entry.keyArgs[0] + '';
+      const farms = pools.get(poolId) ?? [];
+      farms.push(this.toFarmIds(entry));
+      pools.set(poolId, farms);
+    }
+    return pools;
+  }
 
-    const farmEntries = await Promise.all(
-      poolIds.map(async (poolId) => {
-        const data = await this.getOmnipoolFarms(poolId);
+  /**
+   * Read a global farm and its yield farm in parallel.
+   *
+   * @param poolId - omnipool asset id or isolated pool address
+   * @param ids - global and yield farm ids
+   * @param isXyk - isolated (XYK) pool farms
+   */
+  private getFarmPair(
+    poolId: string,
+    { global_farm_id: globalFarmId, yield_farm_id: yieldFarmId }: FarmIds,
+    isXyk: boolean
+  ) {
+    return Promise.all([
+      isXyk
+        ? this.client.getIsolatedGlobalFarm(globalFarmId)
+        : this.client.getOmnipoolGlobalFarm(globalFarmId),
+      isXyk
+        ? this.client.getIsolatedYieldFarm(poolId, globalFarmId, yieldFarmId)
+        : this.client.getOmnipoolYieldFarm(
+            Number(poolId),
+            globalFarmId,
+            yieldFarmId
+          ),
+    ]);
+  }
 
-        if (!data) return undefined;
+  /**
+   * Load and derive one pool's farms.
+   *
+   * - Farms load in parallel
+   * - Reads within a farm run in parallel where independent
+   * - Returns `[]` when the relay block number is unavailable
+   * - Leaves out farms whose global or yield farm is missing
+   *
+   * @param poolId - omnipool asset id or isolated pool address
+   * @param farms - the pool's active (global farm, yield farm) pairs
+   * @param relayBlockNumber - relay parent block the figures are derived at
+   * @param isXyk - isolated (XYK) pool farms
+   */
+  private async loadFarms(
+    poolId: string,
+    farms: FarmIds[],
+    relayBlockNumber: number | undefined,
+    isXyk: boolean
+  ): Promise<Farm[]> {
+    if (!relayBlockNumber) return [];
 
-        return [poolId, data] as [string, Farm[]];
+    const loaded = await Promise.all(
+      farms.map(async (ids) => {
+        const [globalFarm, yieldFarm] = await this.getFarmPair(
+          poolId,
+          ids,
+          isXyk
+        );
+
+        if (!globalFarm || !yieldFarm) return undefined;
+
+        const rewardCurrency = globalFarm.reward_currency;
+        const farmAddress = this.getFarmAddress(ids.global_farm_id, isXyk);
+
+        const [priceAdjustment, balance] = await Promise.all([
+          this.getOraclePrice(rewardCurrency, globalFarm.incentivized_asset),
+          this.balance.getBalance(farmAddress, rewardCurrency),
+        ]);
+
+        return this.farmData(
+          { id: poolId, globalFarm, yieldFarm, priceAdjustment, balance },
+          relayBlockNumber,
+          isXyk
+        );
       })
     );
+    return loaded.filter((farm): farm is Farm => !!farm);
+  }
 
-    return Object.fromEntries(farmEntries.filter((entry) => !!entry));
+  /**
+   * Load every pool's farms from one set of active entries.
+   *
+   * @param entries - all `ActiveYieldFarm` entries of one pallet
+   * @param isXyk - isolated (XYK) pool farms
+   */
+  private async loadAllFarms(
+    entries: Promise<ActiveYieldFarmEntry[]>,
+    isXyk: boolean
+  ) {
+    const [pools, relayBlockNumber] = await Promise.all([
+      entries.then((e) => this.groupByPool(e)),
+      this.client.getRelayBlockNumber(),
+    ]);
+
+    const farmEntries = await Promise.all(
+      [...pools].map(
+        async ([poolId, farms]) =>
+          [
+            poolId,
+            await this.loadFarms(poolId, farms, relayBlockNumber, isXyk),
+          ] as [string, Farm[]]
+      )
+    );
+
+    return Object.fromEntries(farmEntries);
+  }
+
+  /**
+   * Load one pool's farms from its active entries.
+   *
+   * - Entries are scoped to the pool and need no grouping
+   *
+   * @param poolId - omnipool asset id or isolated pool address
+   * @param entries - the pool's `ActiveYieldFarm` entries
+   * @param isXyk - isolated (XYK) pool farms
+   */
+  private async loadPoolFarms(
+    poolId: string,
+    entries: Promise<ActiveYieldFarmEntry[]>,
+    isXyk: boolean
+  ) {
+    const [farms, relayBlockNumber] = await Promise.all([
+      entries.then((e) => e.map((entry) => this.toFarmIds(entry))),
+      this.client.getRelayBlockNumber(),
+    ]);
+    return this.loadFarms(poolId, farms, relayBlockNumber, isXyk);
+  }
+
+  async getAllOmnipoolFarms() {
+    return this.loadAllFarms(this.client.getAllOmnipooFarms(), false);
   }
 
   async getOmnipoolFarms(id: string) {
-    const activeYieldFarmIds = await this.client.getOmnipooFarms(Number(id));
-    const relayBlockNumber = await this.client.getRelayBlockNumber();
-
-    const farms = await Promise.all(
-      activeYieldFarmIds.map(async ({ keyArgs, value }) => {
-        const [, globalFarmId] = keyArgs;
-        const yieldFarmId = value;
-
-        const globalFarm =
-          await this.client.getOmnipoolGlobalFarm(globalFarmId);
-
-        const yieldFarm = await this.client.getOmnipoolYieldFarm(
-          Number(id),
-          globalFarmId,
-          yieldFarmId
-        );
-
-        if (!globalFarm || !yieldFarm) return undefined;
-
-        const rewardCurrency = globalFarm.reward_currency;
-        const incentivizedAsset = globalFarm.incentivized_asset;
-        const farmAddress = this.getFarmAddress(globalFarmId);
-
-        const priceAdjustment = await this.getOraclePrice(
-          rewardCurrency,
-          incentivizedAsset
-        );
-
-        const balance = await this.balance.getBalance(
-          farmAddress,
-          rewardCurrency
-        );
-
-        return {
-          id,
-          globalFarm,
-          yieldFarm,
-          priceAdjustment,
-          balance,
-        };
-      })
+    return this.loadPoolFarms(
+      id,
+      this.client.getOmnipooFarms(Number(id)),
+      false
     );
-
-    return relayBlockNumber
-      ? farms.map((farm) =>
-          farm ? this.farmData(farm, relayBlockNumber) : undefined
-        )
-      : [];
   }
 
   async getAllIsolatedFarms() {
-    const activeYieldFarmIds = await this.client.getAllIsolatedFarms();
-
-    const poolIds = activeYieldFarmIds.reduce<string[]>(
-      (acc, activeYieldFarmId) =>
-        acc.includes(activeYieldFarmId.keyArgs[0].toString())
-          ? acc
-          : [...acc, activeYieldFarmId.keyArgs[0].toString()],
-      []
-    );
-
-    const farmEntries = await Promise.all(
-      poolIds.map(async (poolId) => {
-        const data = await this.getIsolatedFarms(poolId);
-
-        if (!data) return undefined;
-
-        return [poolId, data] as [string, Farm[]];
-      })
-    );
-
-    return Object.fromEntries(farmEntries.filter((entry) => !!entry));
+    return this.loadAllFarms(this.client.getAllIsolatedFarms(), true);
   }
 
   async getIsolatedFarms(id: string) {
-    const activeYieldFarmIds = await this.client.getIsolatedFarms(id);
-    const relayBlockNumber = await this.client.getRelayBlockNumber();
-
-    const farms = await Promise.all(
-      activeYieldFarmIds.map(async ({ keyArgs, value }) => {
-        const [, globalFarmId] = keyArgs;
-        const yieldFarmId = value;
-
-        const globalFarm =
-          await this.client.getIsolatedGlobalFarm(globalFarmId);
-
-        const yieldFarm = await this.client.getIsolatedYieldFarm(
-          id,
-          globalFarmId,
-          yieldFarmId
-        );
-
-        if (!globalFarm || !yieldFarm) return undefined;
-
-        const rewardCurrency = globalFarm.reward_currency;
-        const incentivizedAsset = globalFarm.incentivized_asset;
-        const farmAddress = this.getFarmAddress(globalFarmId, true);
-
-        const priceAdjustment = await this.getOraclePrice(
-          rewardCurrency,
-          incentivizedAsset
-        );
-
-        const balance = await this.balance.getBalance(
-          farmAddress,
-          rewardCurrency
-        );
-
-        return {
-          id,
-          globalFarm,
-          yieldFarm,
-          priceAdjustment,
-          balance,
-          farmAddress,
-        };
-      })
-    );
-
-    return relayBlockNumber
-      ? farms.map((farm) =>
-          farm ? this.farmData(farm, relayBlockNumber, true) : undefined
-        )
-      : [];
+    return this.loadPoolFarms(id, this.client.getIsolatedFarms(id), true);
   }
 
   async getDepositReward(
@@ -395,23 +424,11 @@ export class LiquidityMiningApi {
     isXyk: boolean,
     relayChainBlockNumber: number
   ) {
-    const globalFarmId = farmEntry.global_farm_id;
-    const yieldFarmId = farmEntry.yield_farm_id;
-
-    const yieldFarm = isXyk
-      ? await this.client.getIsolatedYieldFarm(
-          poolId,
-          globalFarmId,
-          yieldFarmId
-        )
-      : await this.client.getOmnipoolYieldFarm(
-          Number(poolId),
-          globalFarmId,
-          yieldFarmId
-        );
-    const globalFarm = isXyk
-      ? await this.client.getIsolatedGlobalFarm(globalFarmId)
-      : await this.client.getOmnipoolGlobalFarm(globalFarmId);
+    const [globalFarm, yieldFarm] = await this.getFarmPair(
+      poolId,
+      farmEntry,
+      isXyk
+    );
 
     if (!globalFarm || !yieldFarm) return undefined;
 
@@ -423,12 +440,11 @@ export class LiquidityMiningApi {
       [this.getFarmAddress(globalFarm.id, isXyk), globalFarm.reward_currency],
     ];
 
-    const balances = await this.getAccountAssetBalances(accountAddresses);
-
-    const oracles = await this.getOraclePrice(
-      rewardCurrency,
-      incentivizedAsset
-    );
+    const [balances, oracles, meta] = await Promise.all([
+      this.getAccountAssetBalances(accountAddresses),
+      this.getOraclePrice(rewardCurrency, incentivizedAsset),
+      this.client.getAsset(rewardCurrency),
+    ]);
 
     const multiCurrency = new MultiCurrencyContainer(
       accountAddresses,
@@ -437,7 +453,8 @@ export class LiquidityMiningApi {
 
     const simulator = new RewardClaimSimulator(
       (sub) => this.getFarmAddress(sub),
-      (id) => this.client.getAsset(id),
+      async (id) =>
+        id === rewardCurrency ? meta : await this.client.getAsset(id),
       multiCurrency
     );
 
@@ -449,13 +466,7 @@ export class LiquidityMiningApi {
       oracles ?? globalFarm.price_adjustment
     );
 
-    if (!reward) {
-      return undefined;
-    }
-
-    const meta = await this.client.getAsset(reward.assetId);
-
-    if (!meta) {
+    if (!reward || !meta) {
       return undefined;
     }
 

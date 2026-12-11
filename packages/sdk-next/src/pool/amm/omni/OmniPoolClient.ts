@@ -18,7 +18,7 @@ import { OmniQuery } from './OmniQuery';
 
 import { ORACLE_NAME } from './consts';
 import { TOmnipoolAsset } from './types';
-import { getEmaPair } from './utils';
+import { getEmaPair, getSlipFeeLevels } from './utils';
 
 const { FeeUtils } = fmt;
 
@@ -123,8 +123,14 @@ export class OmniPoolClient extends PoolClient<OmniPoolBase> {
     const protocolAsset = pair.assetIn;
     const at = this.blockHash ?? this.at;
 
-    const slipFee = await this.query.maxSlipFee.get(at);
+    const [slipFee, slipFeeLevels] = await Promise.all([
+      this.query.maxSlipFee.get(at),
+      this.query.slipFeeLevels.get(at),
+    ]);
     const maxSlipFee = slipFee ?? 0;
+    const levels = getSlipFeeLevels(pair.assetIn, pair.assetOut, (id) =>
+      slipFeeLevels.get(id)
+    );
 
     const feeConfiguration = await this.query.dynamicFeesConfig.get(
       at,
@@ -136,6 +142,7 @@ export class OmniPoolClient extends PoolClient<OmniPoolBase> {
         assetFee: FeeUtils.fromPermill(asset_fee),
         protocolFee: FeeUtils.fromPermill(protocol_fee),
         maxSlipFee: FeeUtils.fromPermill(maxSlipFee),
+        ...levels,
       };
     }
 
@@ -157,7 +164,7 @@ export class OmniPoolClient extends PoolClient<OmniPoolBase> {
         : this.query.protocolFeeParams(),
     ]);
 
-    return OmniPoolFee.compute(
+    const fees = OmniPoolFee.compute(
       pair,
       this.block,
       dynamicFee,
@@ -167,6 +174,7 @@ export class OmniPoolClient extends PoolClient<OmniPoolBase> {
       protocolFeeParams,
       maxSlipFee
     );
+    return { ...fees, ...levels };
   }
 
   // =============================================================================
@@ -251,11 +259,19 @@ export class OmniPoolClient extends PoolClient<OmniPoolBase> {
 
   /**
    * Slip fee — refresh the fee-input cache.
+   *
+   * - A level change re-reads every level lazily on the next `getPoolFees`
    */
   private syncSlipFeeEffect(): PoolEventEffect {
     return {
-      match: (e) => e.pallet === 'Omnipool' && e.method === 'SlipFeeSet',
+      match: (e) =>
+        e.pallet === 'Omnipool' &&
+        (e.method === 'SlipFeeSet' || e.method === 'AssetSlipFeeLevelSet'),
       apply: async (e) => {
+        if (e.method === 'AssetSlipFeeLevelSet') {
+          this.query.slipFeeLevels.clear();
+          return;
+        }
         this.query.maxSlipFee.set(e.data.slip_fee);
       },
     };

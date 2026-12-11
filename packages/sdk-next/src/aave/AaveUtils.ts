@@ -4,12 +4,14 @@ import { AaveClient } from './AaveClient';
 import { AaveMarkets } from './AaveMarkets';
 import {
   AaveBalanceDelta,
+  AaveLimit,
   INVALID_HF,
   LTV_PRECISION,
   accrueBalance,
   healthFactorFromBalances,
   isBorrowingAny,
   isUsingAsCollateral,
+  maxTransfer,
   maxWithdraw,
   projectHealthFactor,
 } from './AaveMath';
@@ -186,6 +188,7 @@ export class AaveUtils {
    *
    * - Keeps the health factor at 1.01, within available liquidity, and within
    *   the unlocked balance of a lockable aToken
+   * - Nothing while the reserve is paused or inactive
    *
    * @param user - user address
    * @param reserve - reserve on-chain id (registry)
@@ -195,7 +198,8 @@ export class AaveUtils {
     const to = H160.fromAny(user);
     const market = await this.getMarket(reserve);
     const summary = await this.loadSummary(to, market);
-    return this.withdrawMax(to, summary, this.findReserve(summary, reserve));
+    const reserveCtx = this.findReserve(summary, reserve);
+    return this.reserveLimit(to, summary, reserveCtx, maxWithdraw);
   }
 
   /**
@@ -208,28 +212,25 @@ export class AaveUtils {
    * @returns aTokens max withdrawable balances
    */
   async getMaxWithdrawAll(user: string): Promise<Record<number, Amount>> {
-    const to = H160.fromAny(user);
-    const timestamp = await this.client.getBlockTimestamp();
+    return this.reserveLimits(user, maxWithdraw);
+  }
 
-    const summaries = await Promise.all(
-      AAVE_MARKETS.map((market) => this.loadSummary(to, market, timestamp))
-    );
-    const rows = await Promise.all(
-      summaries.flatMap((summary) =>
-        summary.reserves.map(async (reserve) => ({
-          reserveId: reserve.reserveId,
-          amount: await this.withdrawMax(to, summary, reserve),
-        }))
-      )
-    );
-
-    const result: Record<number, Amount> = {};
-    for (const { reserveId, amount } of rows) {
-      if (reserveId !== null && !(reserveId in result)) {
-        result[reserveId] = amount;
-      }
-    }
-    return result;
+  /**
+   * Get MAX transfer balances for all user reserves
+   *
+   * - Covers transfers, pool deposits and swaps that keep the aToken wrapped
+   * - Keeps the health factor at 1.01
+   * - Stays within the unlocked balance of a lockable aToken
+   * - Not capped by the reserve's available liquidity
+   * - Nothing while the reserve is paused
+   * - Covers every market, read in parallel from one block timestamp
+   * - A reserve listed in several markets keeps its main market entry
+   *
+   * @param user - user address
+   * @returns aTokens max transferable balances, keyed by reserve id
+   */
+  async getMaxTransferAll(user: string): Promise<Record<number, Amount>> {
+    return this.reserveLimits(user, maxTransfer);
   }
 
   /**
@@ -301,22 +302,58 @@ export class AaveUtils {
   }
 
   /**
-   * Max withdraw of a reserve, within the free balance of a held aToken.
+   * A reserve's limit, within the free balance of a held aToken.
    *
    * @param user - user H160
    * @param summary - the user's position in the reserve's market
-   * @param reserve - the reserve to withdraw from
+   * @param reserve - the reserve the aToken belongs to
+   * @param limit - `maxWithdraw` or `maxTransfer`
    */
-  private async withdrawMax(
+  private async reserveLimit(
     user: string,
     summary: AaveSummary,
-    reserve: AaveReserveData
+    reserve: AaveReserveData,
+    limit: AaveLimit
   ): Promise<Amount> {
     const free =
       reserve.aTokenBalance > 0n
         ? await this.markets.getFreeBalance(reserve.aToken, user)
         : undefined;
-    return maxWithdraw(summary, reserve, free);
+    return limit(summary, reserve, free);
+  }
+
+  /**
+   * A limit for every user reserve, keyed by reserve on-chain id.
+   *
+   * @param user - user address
+   * @param limit - `maxWithdraw` or `maxTransfer`
+   */
+  private async reserveLimits(
+    user: string,
+    limit: AaveLimit
+  ): Promise<Record<number, Amount>> {
+    const to = H160.fromAny(user);
+    const timestamp = await this.client.getBlockTimestamp();
+
+    const summaries = await Promise.all(
+      AAVE_MARKETS.map((market) => this.loadSummary(to, market, timestamp))
+    );
+    const rows = await Promise.all(
+      summaries.flatMap((summary) =>
+        summary.reserves.map(async (reserve) => ({
+          reserveId: reserve.reserveId,
+          amount: await this.reserveLimit(to, summary, reserve, limit),
+        }))
+      )
+    );
+
+    const result: Record<number, Amount> = {};
+    for (const { reserveId, amount } of rows) {
+      if (reserveId !== null && !(reserveId in result)) {
+        result[reserveId] = amount;
+      }
+    }
+    return result;
   }
 
   /**
@@ -414,6 +451,8 @@ export class AaveUtils {
         reserveLiquidationThreshold,
         aToken: lower(pReserve.aTokenAddress),
         isCollateralOnSupply: hasThreshold && (held ? flagged : autoEnables),
+        isPaused: pReserve.isPaused,
+        isActive: pReserve.isActive,
       };
     });
 
