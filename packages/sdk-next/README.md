@@ -139,6 +139,7 @@ Every market in `AAVE_MARKETS` is supported. `reserve` picks the first market li
 | `getHealthFactorAfterWithdraw(user: string, reserve:number, withdrawAmount: string): number` | Calculate HF after withdraw. |
 | `getHealthFactorAfterSupply(user: string, reserve:number, supplyAmount: string): number` | Calculate HF after supply. |
 | `getMaxWithdraw(user: string, reserve:number): Amount` | Get max possible safe withdraw. |
+| `getMaxTransferAll(user: string): Record<number, Amount>` | Get max aToken amounts movable without unwrapping, per reserve. |
 | `requiresExtraGas(user: string, asset: number): boolean` | Whether trading `asset` away runs Aave's HF check. |
 
 ➡️ For type definitions visit [types.ts](src/aave/types.ts)<br />

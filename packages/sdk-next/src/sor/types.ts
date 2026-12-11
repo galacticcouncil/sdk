@@ -73,6 +73,7 @@ export enum TradeOrderError {
   OrderTooSmall = 'OrderTooSmall',
   OrderTooBig = 'OrderTooBig',
   OrderImpactTooBig = 'OrderImpactTooBig',
+  OrderNotExecutable = 'OrderNotExecutable',
 }
 
 export interface TradeDcaOrder extends TradeOrder {

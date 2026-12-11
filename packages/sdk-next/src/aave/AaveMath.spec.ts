@@ -4,6 +4,7 @@ import {
   healthFactorFromBalances,
   isBorrowingAny,
   isUsingAsCollateral,
+  maxTransfer,
   maxWithdraw,
   projectHealthFactor,
   toRef,
@@ -22,6 +23,8 @@ const reserve = (over: Partial<AaveReserveData> = {}): AaveReserveData => ({
   reserveLiquidationThreshold: 0.8,
   aToken: '0x00000000000000000000000000000000000000a1',
   isCollateralOnSupply: true,
+  isPaused: false,
+  isActive: true,
   ...over,
 });
 
@@ -180,5 +183,36 @@ describe('maxWithdraw', () => {
   it('caps at the free balance of a lockable aToken', () => {
     const r = reserve({ isCollateral: false });
     expect(maxWithdraw(summary(), r, 42n).amount).toBe(42n);
+  });
+});
+
+describe('maxTransfer', () => {
+  it('ignores the available liquidity', () => {
+    const r = reserve({ isCollateral: false, availableLiquidity: 0n });
+    expect(maxTransfer(summary(), r).amount).toBe(100_000n);
+    expect(maxWithdraw(summary(), r).amount).toBe(0n);
+  });
+
+  it('allows nothing on a paused reserve', () => {
+    const r = reserve({ isCollateral: false, isPaused: true });
+    expect(maxTransfer(summary(), r).amount).toBe(0n);
+    expect(maxWithdraw(summary(), r).amount).toBe(0n);
+  });
+
+  it('stays movable on an inactive reserve, which blocks only withdraws', () => {
+    const r = reserve({ isCollateral: false, isActive: false });
+    expect(maxTransfer(summary(), r).amount).toBe(100_000n);
+    expect(maxWithdraw(summary(), r).amount).toBe(0n);
+  });
+
+  it('keeps the health factor and free balance caps', () => {
+    const s = summary({ healthFactor: 2.01 });
+    const r = reserve({
+      reserveLiquidationThreshold: 0.5,
+      aTokenBalance: 1_000_000n,
+      availableLiquidity: 0n,
+    });
+    expect(maxTransfer(s, r).amount).toBe(200_000n);
+    expect(maxTransfer(s, r, 42n).amount).toBe(42n);
   });
 });
