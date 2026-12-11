@@ -312,6 +312,8 @@ function isLikeNone(x) {
     return x === undefined || x === null;
 }
 /**
+ * Slip fee levels are `Omnipool.SlipFeeLevel` values in percent of the full fee: `level_in` of the asset sold,
+ * `level_out` of the asset bought. Omitted = 100. Assumes no earlier trade of these assets in the block.
  * @param {string} asset_in_reserve
  * @param {string} asset_in_hub_reserve
  * @param {string} asset_in_shares
@@ -364,16 +366,18 @@ module.exports.calculate_out_given_in = function(asset_in_reserve, asset_in_hub_
 };
 
 /**
+ * The slip fee level is `Omnipool.SlipFeeLevel.level_out` of the asset bought, in percent of the full fee.
+ * Omitted = 100. Assumes no earlier trade of the asset in the block.
  * @param {string} asset_reserve
  * @param {string} asset_hub_reserve
  * @param {string} asset_shares
  * @param {string} amount_in
  * @param {string} asset_fee
  * @param {string} max_slip_fee
- * @param {string | null} [asset_slip_fee_level]
+ * @param {string | null} [asset_out_slip_fee_level]
  * @returns {string}
  */
-module.exports.calculate_out_given_lrna_in = function(asset_reserve, asset_hub_reserve, asset_shares, amount_in, asset_fee, max_slip_fee, asset_slip_fee_level) {
+module.exports.calculate_out_given_lrna_in = function(asset_reserve, asset_hub_reserve, asset_shares, amount_in, asset_fee, max_slip_fee, asset_out_slip_fee_level) {
     let deferred8_0;
     let deferred8_1;
     try {
@@ -389,7 +393,7 @@ module.exports.calculate_out_given_lrna_in = function(asset_reserve, asset_hub_r
         const len4 = WASM_VECTOR_LEN;
         const ptr5 = passStringToWasm0(max_slip_fee, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len5 = WASM_VECTOR_LEN;
-        var ptr6 = isLikeNone(asset_slip_fee_level) ? 0 : passStringToWasm0(asset_slip_fee_level, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        var ptr6 = isLikeNone(asset_out_slip_fee_level) ? 0 : passStringToWasm0(asset_out_slip_fee_level, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         var len6 = WASM_VECTOR_LEN;
         const ret = wasm.calculate_out_given_lrna_in(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6);
         deferred8_0 = ret[0];
@@ -401,6 +405,8 @@ module.exports.calculate_out_given_lrna_in = function(asset_reserve, asset_hub_r
 };
 
 /**
+ * Slip fee levels are `Omnipool.SlipFeeLevel` values in percent of the full fee: `level_in` of the asset sold,
+ * `level_out` of the asset bought. Omitted = 100. Assumes no earlier trade of these assets in the block.
  * @param {string} asset_in_reserve
  * @param {string} asset_in_hub_reserve
  * @param {string} asset_in_shares
@@ -453,16 +459,18 @@ module.exports.calculate_in_given_out = function(asset_in_reserve, asset_in_hub_
 };
 
 /**
+ * The slip fee level is `Omnipool.SlipFeeLevel.level_out` of the asset bought, in percent of the full fee.
+ * Omitted = 100. Assumes no earlier trade of the asset in the block.
  * @param {string} asset_reserve
  * @param {string} asset_hub_reserve
  * @param {string} asset_shares
  * @param {string} amount_out
  * @param {string} asset_fee
  * @param {string} max_slip_fee
- * @param {string | null} [asset_slip_fee_level]
+ * @param {string | null} [asset_out_slip_fee_level]
  * @returns {string}
  */
-module.exports.calculate_lrna_in_given_out = function(asset_reserve, asset_hub_reserve, asset_shares, amount_out, asset_fee, max_slip_fee, asset_slip_fee_level) {
+module.exports.calculate_lrna_in_given_out = function(asset_reserve, asset_hub_reserve, asset_shares, amount_out, asset_fee, max_slip_fee, asset_out_slip_fee_level) {
     let deferred8_0;
     let deferred8_1;
     try {
@@ -478,7 +486,7 @@ module.exports.calculate_lrna_in_given_out = function(asset_reserve, asset_hub_r
         const len4 = WASM_VECTOR_LEN;
         const ptr5 = passStringToWasm0(max_slip_fee, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         const len5 = WASM_VECTOR_LEN;
-        var ptr6 = isLikeNone(asset_slip_fee_level) ? 0 : passStringToWasm0(asset_slip_fee_level, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        var ptr6 = isLikeNone(asset_out_slip_fee_level) ? 0 : passStringToWasm0(asset_out_slip_fee_level, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
         var len6 = WASM_VECTOR_LEN;
         const ret = wasm.calculate_lrna_in_given_out(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, ptr5, len5, ptr6, len6);
         deferred8_0 = ret[0];

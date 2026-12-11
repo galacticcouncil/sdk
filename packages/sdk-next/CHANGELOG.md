@@ -1,5 +1,33 @@
 # @galacticcouncil/sdk-next
 
+## 3.0.0
+
+### Major Changes
+
+- 60bb32f: Remove the legacy DCA pallet, retired in runtime 462
+  - Bump descriptors to latest metadata (runtime 462)
+  - DCA and TWAP orders are built as intent orders only
+  - Orders follow the chain's per-trade minimums (existential deposits) instead of a fixed minimum budget
+
+### Minor Changes
+
+- b27a82d: Add aToken transfer limits and flag orders that cannot execute
+  - A fully borrowed reserve still lets its aToken be swapped, transferred or deposited without unwrapping
+  - The withdraw limit stays capped by the reserve's available liquidity
+  - A paused reserve reports nothing to transfer or withdraw
+  - A DCA or TWAP order carries an error when one of its trades cannot execute on its route
+
+- b4be3ec: Quote omnipool trades with per-asset slip fee levels (in level of the asset sold, out level of the asset bought) and match runtime buy-side slip fee math
+
+### Patch Changes
+
+- 66ebd76: Faster farm loading and a working Sui RPC
+  - sdk-next: farm chain reads are shared across pools and run in parallel; farms whose global or yield farm cannot be read are left out instead of returned as `undefined`
+  - xc-cfg: the Sui RPC is now mainnet.suiet.app, because the previous endpoint no longer serves JSON-RPC
+
+- Updated dependencies [b4be3ec]
+  - @galacticcouncil/math-omnipool@1.5.0
+
 ## 2.7.0
 
 ### Minor Changes

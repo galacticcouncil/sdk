@@ -1,5 +1,17 @@
 # @galacticcouncil/xc-sdk
 
+## 2.7.1
+
+### Patch Changes
+
+- 313f87d: HOLLAR PSM routes between base and hydration
+  - USDC deposited on base is minted 1:1 as HOLLAR on hydration
+  - HOLLAR redeemed on hydration is paid out as USDC on base, less the vault fee
+  - the transfer minimum is given in the source asset's decimals when the two sides differ
+
+- Updated dependencies [313f87d]
+  - @galacticcouncil/xc-core@2.9.0
+
 ## 2.7.0
 
 ### Minor Changes

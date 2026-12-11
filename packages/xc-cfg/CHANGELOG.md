@@ -1,5 +1,23 @@
 # @galacticcouncil/xc-cfg
 
+## 2.10.0
+
+### Minor Changes
+
+- 313f87d: HOLLAR PSM routes between base and hydration
+  - USDC deposited on base is minted 1:1 as HOLLAR on hydration
+  - HOLLAR redeemed on hydration is paid out as USDC on base, less the vault fee
+  - the transfer minimum is given in the source asset's decimals when the two sides differ
+
+### Patch Changes
+
+- 66ebd76: Faster farm loading and a working Sui RPC
+  - sdk-next: farm chain reads are shared across pools and run in parallel; farms whose global or yield farm cannot be read are left out instead of returned as `undefined`
+  - xc-cfg: the Sui RPC is now mainnet.suiet.app, because the previous endpoint no longer serves JSON-RPC
+
+- Updated dependencies [313f87d]
+  - @galacticcouncil/xc-core@2.9.0
+
 ## 2.9.1
 
 ### Patch Changes
