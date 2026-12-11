@@ -305,6 +305,8 @@ export class LiquidityMiningApi {
    *
    * - Farms load in parallel
    * - Reads within a farm run in parallel where independent
+   * - Returns `[]` when the relay block number is unavailable
+   * - Leaves out farms whose global or yield farm is missing
    *
    * @param poolId - omnipool asset id or isolated pool address
    * @param farms - the pool's active (global farm, yield farm) pairs
@@ -378,7 +380,7 @@ export class LiquidityMiningApi {
   /**
    * Load one pool's farms from its active entries.
    *
-   * - Entries are already scoped to the pool, so they map without regrouping
+   * - Entries are scoped to the pool and need no grouping
    *
    * @param poolId - omnipool asset id or isolated pool address
    * @param entries - the pool's `ActiveYieldFarm` entries
@@ -438,9 +440,10 @@ export class LiquidityMiningApi {
       [this.getFarmAddress(globalFarm.id, isXyk), globalFarm.reward_currency],
     ];
 
-    const [balances, oracles] = await Promise.all([
+    const [balances, oracles, meta] = await Promise.all([
       this.getAccountAssetBalances(accountAddresses),
       this.getOraclePrice(rewardCurrency, incentivizedAsset),
+      this.client.getAsset(rewardCurrency),
     ]);
 
     const multiCurrency = new MultiCurrencyContainer(
@@ -450,7 +453,8 @@ export class LiquidityMiningApi {
 
     const simulator = new RewardClaimSimulator(
       (sub) => this.getFarmAddress(sub),
-      (id) => this.client.getAsset(id),
+      async (id) =>
+        id === rewardCurrency ? meta : await this.client.getAsset(id),
       multiCurrency
     );
 
@@ -462,13 +466,7 @@ export class LiquidityMiningApi {
       oracles ?? globalFarm.price_adjustment
     );
 
-    if (!reward) {
-      return undefined;
-    }
-
-    const meta = await this.client.getAsset(reward.assetId);
-
-    if (!meta) {
+    if (!reward || !meta) {
       return undefined;
     }
 
