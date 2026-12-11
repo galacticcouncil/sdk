@@ -11,7 +11,9 @@ import {
   TOmnipoolAsset,
   TProtocolFeeParams,
   TSlipFee,
+  TSlipFeeLevels,
 } from './types';
+import { toSlipFeeLevels } from './utils';
 
 /**
  * Omnipool reads.
@@ -74,6 +76,14 @@ export class OmniQuery extends PoolQuery {
     'persistent'
   );
 
+  /** Per-asset slip fee levels; governance change, read lazily */
+  readonly slipFeeLevels = this.cache.scope<[], Map<number, TSlipFeeLevels>>(
+    'Omnipool.SlipFeeLevel.entries',
+    (at) => this.readSlipFeeLevels(at),
+    () => 'slipFeeLevels',
+    'persistent'
+  );
+
   /** Short-period EMA entry of an asset's hub pair */
   readonly emaOracles = this.cache.scope<[TEmaPair], TEmaOracle | undefined>(
     'EmaOracle.Oracles.Short',
@@ -87,6 +97,39 @@ export class OmniQuery extends PoolQuery {
     (pair) => pair.join(':'),
     'block'
   );
+
+  /**
+   * Read via the unsafe api: `SlipFeeLevel` is newer than the generated
+   * descriptors and changes shape in runtime 465. A runtime without it has
+   * every asset at the default level.
+   */
+  private async readSlipFeeLevels(
+    at: string
+  ): Promise<Map<number, TSlipFeeLevels>> {
+    const query = this.client.getUnsafeApi().query as unknown as {
+      Omnipool: {
+        SlipFeeLevel: {
+          getEntries: (opts: {
+            at: string;
+          }) => Promise<{ keyArgs: [number]; value: unknown }[]>;
+        };
+      };
+    };
+    try {
+      const entries = await query.Omnipool.SlipFeeLevel.getEntries({ at });
+      return new Map(
+        entries.map(({ keyArgs: [id], value }) => [id, toSlipFeeLevels(value)])
+      );
+    } catch (e) {
+      if (
+        e instanceof Error &&
+        e.message.startsWith('Runtime entry Storage(')
+      ) {
+        return new Map();
+      }
+      throw e;
+    }
+  }
 
   hubAssetId(): Promise<number> {
     return this.api.constants.Omnipool.HubAssetId();

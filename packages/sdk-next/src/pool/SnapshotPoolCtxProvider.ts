@@ -1,7 +1,13 @@
 import { PoolNotFound } from '../errors';
 
 import { LbpPool, LbpPoolBase, LbpPoolFees, LbpSnapshot } from './amm/lbp';
-import { OmniPoolBase, OmniPoolFee, OmniSnapshot, getEmaKey } from './amm/omni';
+import {
+  OmniPoolBase,
+  OmniPoolFee,
+  OmniSnapshot,
+  getEmaKey,
+  getSlipFeeLevels,
+} from './amm/omni';
 import { StableSwap, StableSwapBase, StableSwapFees } from './amm/stable';
 import { XykPoolFees, XykSnapshot } from './amm/xyk';
 
@@ -79,6 +85,7 @@ export class SnapshotPoolCtxProvider implements IPoolCtxProvider {
           assetFeeParams,
           protocolFeeParams,
           maxSlipFee,
+          slipFeeLevels,
         } = states.omni;
 
         const dynamicFee = dynamicFees.find(
@@ -93,7 +100,7 @@ export class SnapshotPoolCtxProvider implements IPoolCtxProvider {
           ({ pair }) => pair.join(':') === getEmaKey(protocolAsset)
         )?.oracle;
 
-        return OmniPoolFee.compute(
+        const fees = OmniPoolFee.compute(
           pair,
           block,
           dynamicFee,
@@ -103,6 +110,14 @@ export class SnapshotPoolCtxProvider implements IPoolCtxProvider {
           protocolFeeParams,
           maxSlipFee
         );
+
+        const levels = getSlipFeeLevels(
+          pair.assetIn,
+          pair.assetOut,
+          (id) => slipFeeLevels?.find(({ asset }) => asset === id)?.levels
+        );
+
+        return { ...fees, ...levels };
       }
 
       default:
