@@ -19,7 +19,7 @@ export const sui_chain = new SuiChain({
   balance: SuiBalanceType.Native,
   ecosystem: Ecosystem.Sui,
   explorer: 'https://suiscan.xyz/',
-  rpc: 'https://rpc-mainnet.suiscan.xyz',
+  rpc: 'https://mainnet.suiet.app',
   wormhole: {
     id: 21,
     coreBridge:
