@@ -1,5 +1,11 @@
 # @galacticcouncil/xc-intents
 
+## 0.4.1
+
+### Patch Changes
+
+- intents: fix twap grace period
+
 ## 0.4.0
 
 ### Minor Changes
