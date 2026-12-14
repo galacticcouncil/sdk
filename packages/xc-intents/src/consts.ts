@@ -70,6 +70,16 @@ export const SWAP_TERMS_GRACE_S = 86_400;
 export const TWAP_TERMS_GRACE_S = 86_400;
 
 /**
+ * TWAP terms deadline margin over the run, bps.
+ *
+ * - The DCA runs in blocks, the deadline is unix time: blocks slower than `BLOCK_TIME_MS`, or late
+ *   fills, stretch the run past it, and a trade after the deadline is refused
+ * - Covers blocks up to 2640 ms, the slowest measured window
+ * - A later deadline delays only the refund of leftovers; a close releases them at any time
+ */
+export const TWAP_RUN_MARGIN_BPS = 2_000;
+
+/**
  * Relay headroom, bps: gas now × this must fit the fee for an order to relay at once.
  *
  * - Room for gas to rise between placing the order and its relay

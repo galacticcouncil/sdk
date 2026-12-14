@@ -40,7 +40,7 @@ changing any field makes a new action.
 | `maxFillMultiplier` | swap 2; TWAP the tranche count, clamped to 2..100                        |
 | `minOutPerIn`       | live `outPerIn` less `floorBps` (default 2000)                           |
 | `minDelivery`       | swap: route minimum (1 without one); TWAP: user's, at least the minimum  |
-| `deadline`          | swap: ICE deadline + 24 h; TWAP: start + tranches × period × 2.2 s + 24 h |
+| `deadline`          | swap: ICE deadline + 24 h; TWAP: start + run × 1.2 + 24 h, run = tranches × period × 2.2 s |
 | `recipientKind`     | 0 withdraw to the asset's chain, 1 NEAR intents account                  |
 | `refundTo`          | checksummed Ethereum address                                             |
 | `destinationAsset`  | intents ledger id                                                        |
@@ -93,6 +93,11 @@ The relayer relays an order only while it costs no more than `C`; otherwise the 
 to drop, and an order still waiting past the terms deadline refunds. The grace of a day after the
 ICE deadline or the last trade matches the router's order price, a day, so a waiting relay still
 swaps.
+
+A TWAP runs in Hydration blocks but its deadline is unix time, so the deadline adds 20% of the run:
+blocks have averaged up to 2.64 s over a measured window, and late fills push trades later. A trade
+past the deadline would be refused and stay as WETH on Hydration. The margin delays only the refund
+of leftovers, and a close releases them at any time.
 
 ```
 relayNow = gasLimit × (spotGasPrice + tip) × 1.2 ≤ C      tip = gasPriceWei − levelGasPriceWei

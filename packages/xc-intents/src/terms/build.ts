@@ -8,6 +8,7 @@ import {
   MAX_FILL_MULTIPLIER,
   MIN_FILL_MULTIPLIER,
   SWAP_TERMS_GRACE_S,
+  TWAP_RUN_MARGIN_BPS,
   TWAP_TERMS_GRACE_S,
 } from '../consts';
 
@@ -81,7 +82,11 @@ export function swapDeadline(iceDeadlineMs: bigint): bigint {
 }
 
 /**
- * TWAP terms deadline: the schedule's length plus a grace day.
+ * TWAP terms deadline: the schedule's length, a margin for slower blocks, and a grace day.
+ *
+ * - Run: `tranches × period × BLOCK_TIME_MS`
+ * - Margin: `TWAP_RUN_MARGIN_BPS` of the run, so a trade late on blocks still lands before it
+ * - Grace on top: the last trade, however late, keeps the router's full day to relay and swap
  *
  * @param startMs - submission time, unix ms
  * @param tranches - number of trades
@@ -93,7 +98,10 @@ export function twapDeadline(
   period: number
 ): bigint {
   const runMs = tranches * period * BLOCK_TIME_MS;
-  return BigInt(Math.ceil((startMs + runMs) / 1000) + TWAP_TERMS_GRACE_S);
+  const marginMs = (runMs * TWAP_RUN_MARGIN_BPS) / Number(BPS);
+  return BigInt(
+    Math.ceil((startMs + runMs + marginMs) / 1000) + TWAP_TERMS_GRACE_S
+  );
 }
 
 /**

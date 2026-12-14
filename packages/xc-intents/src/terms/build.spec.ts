@@ -51,10 +51,17 @@ describe('terms build', () => {
     expect(swapDeadline(1_700_000_000_000n)).toBe(1_700_086_400n);
   });
 
-  it('twap deadline: the schedule plus a day', () => {
-    // 10 trades × 150 blocks × 2.2 s = 3300 s
+  it('twap deadline: the schedule, a 20% margin and a day', () => {
+    // 10 trades × 150 blocks × 2.2 s = 3300 s, margin 660 s
     expect(twapDeadline(1_700_000_000_000, 10, 150)).toBe(
-      1_700_000_000n + 3300n + 86_400n
+      1_700_000_000n + 3300n + 660n + 86_400n
+    );
+  });
+
+  it('twap deadline: the margin scales with the run', () => {
+    // 30 days: 720 trades × 1636 blocks × 2.2 s = 2_591_424 s, margin 518_284.8 s
+    expect(twapDeadline(1_700_000_000_000, 720, 1636)).toBe(
+      1_700_000_000n + 2_591_424n + 518_285n + 86_400n
     );
   });
 

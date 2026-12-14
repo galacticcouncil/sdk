@@ -122,7 +122,10 @@ const trade = await intents.twap({
   the route minimum.
 - `amountOut`, `minAmountOut` are totals over all trades; `fees` are per order.
 - A TWAP has no ICE deadline. It runs until its trades are done or it is closed.
-- Its terms last a day past the last trade, so the last one, too, has a day to relay and swap.
+- Its terms last the run plus 20%, then a day: blocks can be slower than 2.2 s and fills late, and
+  the last trade still has a day to relay and swap.
+- Leftovers refund at that deadline. Once the last trade has swapped, close with delay 0 to get
+  them now.
 - While Ethereum gas is above the relay fee, only a TWAP running at least a day is accepted
   (`tranches × period × 2.2 s`); a shorter one reports `GasSpike`.
 
@@ -184,6 +187,8 @@ const calls = await intents.closeCalls(req.terms, 3600); // [close] from the own
 - `delay` is seconds, 0..86400 (default 3600), so orders in flight still fill.
 - After it, the router pays out `A` and refunds its ETH to `refundTo`.
 - The ICE intent keeps trading until removed: batch `Intent.remove_intent({ id })` with the close.
+  A trade after the close is refused and its WETH stays on Hydration, so close a running TWAP only
+  together with the removal.
 - Throws when the terms are already closed.
 - Ends a swap early too: a user who will not wait out a relay closes with delay 0, and the ETH in
   `A` refunds without waiting for the deadline. ETH still waiting for its relay on Ethereum is
