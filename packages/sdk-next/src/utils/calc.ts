@@ -91,18 +91,21 @@ export function divSpot(
 /**
  * Get % fraction from native value
  *
+ * - Takes the percentage as written, to its last decimal
+ * - Rounds half up to the smallest unit
+ *
  * @param value - native amount
  * @param pct - percentage value (e.g. 0.5 = 0.5%)
- * @param dp - safe decimals margin (2dp = 0.01%)
  * @returns fraction of given amount
  */
-export function getFraction(value: bigint, pct: number, dp = 2): bigint {
+export function getFraction(value: bigint, pct: number): bigint {
   if (pct < 0.01 || pct > 100) {
     throw new Error('Supported range is from 0.01% - 100%');
   }
 
-  const denom = BigInt(10) ** BigInt(dp);
-  const pctScaled = BigInt(Math.round(pct * Number(denom)));
+  const [whole, decimals = ''] = pct.toString().split('.');
+  const denom = BigInt(100) * BigInt(10) ** BigInt(decimals.length);
+  const pctScaled = BigInt(whole + decimals);
 
-  return (value * pctScaled) / (BigInt(100) * denom);
+  return (value * pctScaled + denom / 2n) / denom;
 }

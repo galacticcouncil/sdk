@@ -1,5 +1,4 @@
-import { Trade, TradeRouteBuilder, TradeType } from '../sor';
-import { calc } from '../utils';
+import { getTradeLimits, Trade, TradeRouteBuilder, TradeType } from '../sor';
 
 import { TxBuilder } from './TxBuilder';
 import { Transaction, Tx } from './types';
@@ -64,15 +63,17 @@ export class TradeTxBuilder extends TxBuilder {
   }
 
   private async buildBuyTx(): Promise<Tx> {
-    const { amountIn, amountOut, swaps } = this.trade;
+    const { swaps } = this.trade;
+    const { amountIn: maxAmountIn, amountOut } = getTradeLimits(
+      this.trade,
+      this.slippagePct
+    );
 
     const firstSwap = swaps[0];
     const lastSwap = swaps[swaps.length - 1];
-    const slippage = calc.getFraction(amountIn, this.slippagePct);
 
     const assetIn = firstSwap.assetIn;
     const assetOut = lastSwap.assetOut;
-    const maxAmountIn = amountIn + slippage;
 
     let tx: Transaction;
 
@@ -106,15 +107,17 @@ export class TradeTxBuilder extends TxBuilder {
    * @param extraGas - moving `assetIn` runs Aave's health factor check
    */
   private async buildSellTx(extraGas: boolean): Promise<Tx> {
-    const { amountIn, amountOut, swaps } = this.trade;
+    const { swaps } = this.trade;
+    const { amountIn, amountOut: minAmountOut } = getTradeLimits(
+      this.trade,
+      this.slippagePct
+    );
 
     const firstSwap = swaps[0];
     const lastSwap = swaps[swaps.length - 1];
-    const slippage = calc.getFraction(amountOut, this.slippagePct);
 
     const assetIn = firstSwap.assetIn;
     const assetOut = lastSwap.assetOut;
-    const minAmountOut = amountOut - slippage;
 
     let tx: Transaction;
 
@@ -148,15 +151,17 @@ export class TradeTxBuilder extends TxBuilder {
    * @param extraGas - moving `assetIn` runs Aave's health factor check
    */
   private async buildSellAllTx(extraGas: boolean): Promise<Tx> {
-    const { amountOut, swaps } = this.trade;
+    const { swaps } = this.trade;
+    const { amountOut: minAmountOut } = getTradeLimits(
+      this.trade,
+      this.slippagePct
+    );
 
     const firstSwap = swaps[0];
     const lastSwap = swaps[swaps.length - 1];
-    const slippage = calc.getFraction(amountOut, this.slippagePct);
 
     const assetIn = firstSwap.assetIn;
     const assetOut = lastSwap.assetOut;
-    const minAmountOut = amountOut - slippage;
 
     let tx: Transaction = this.api.tx.Router.sell_all({
       asset_in: assetIn,

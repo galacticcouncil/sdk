@@ -1,7 +1,6 @@
 import { Enum } from 'polkadot-api';
 
-import { Trade } from '../sor';
-import { calc } from '../utils';
+import { getTradeLimits, Trade } from '../sor';
 
 import { TxBuilder } from './TxBuilder';
 import { IntentForward, Transaction, Tx } from './types';
@@ -24,6 +23,15 @@ export class IntentMarketTxBuilder extends TxBuilder {
     return this;
   }
 
+  /**
+   * Sets the slippage the swap tolerates.
+   *
+   * - A sell spends `amountIn` and accepts `amountOut` less the slippage
+   * - A buy spends `amountIn` plus the slippage and accepts at least `amountOut`
+   * - `withMinAmountOut` replaces the accepted output only; a buy still spends the raised input
+   *
+   * @param slippage - tolerance in percent
+   */
   withSlippage(slippage: number): this {
     this._slippagePct = slippage;
     return this;
@@ -80,7 +88,11 @@ export class IntentMarketTxBuilder extends TxBuilder {
   }
 
   async build(): Promise<Tx> {
-    const { amountIn, amountOut, swaps } = this.trade;
+    const { swaps } = this.trade;
+    const { amountIn, amountOut } = getTradeLimits(
+      this.trade,
+      this.slippagePct
+    );
 
     const firstSwap = swaps[0];
     const lastSwap = swaps[swaps.length - 1];
@@ -88,9 +100,7 @@ export class IntentMarketTxBuilder extends TxBuilder {
     const assetIn = firstSwap.assetIn;
     const assetOut = lastSwap.assetOut;
 
-    const slippage = calc.getFraction(amountOut, this.slippagePct);
-
-    const minAmountOut = this._minAmountOut ?? amountOut - slippage;
+    const minAmountOut = this._minAmountOut ?? amountOut;
 
     const swap = Enum('Swap', {
       asset_in: assetIn,
