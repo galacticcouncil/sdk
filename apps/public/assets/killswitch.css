@@ -1,0 +1,144 @@
+/* Kill switches (XCM, NTT) - consequences, signer check, seat and motions. */
+
+/* A wider status column than the default 2:1 */
+.kill-layout {
+  grid-template-columns: minmax(0, 1.77fr) minmax(320px, 1fr);
+  gap: 22px;
+}
+
+.consequences {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.consequences li {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--panel);
+  border-radius: var(--radius-input);
+}
+.consequences .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--red);
+}
+.consequences p {
+  margin: 2px 0 0;
+  color: var(--text-medium);
+  font-size: 13px;
+}
+
+#calls .kv-value {
+  word-break: break-all;
+}
+
+.signer-check {
+  margin: 4px 0 18px;
+}
+.signer-check .notice {
+  margin: 0;
+}
+.signer-check .link-btn {
+  margin-top: 8px;
+}
+
+.ack {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-input);
+  font-size: 14px;
+}
+.ack:has(input:checked) {
+  border-color: color-mix(in srgb, var(--red) 45%, transparent);
+  background: color-mix(in srgb, var(--red) 6%, transparent);
+}
+
+.kill-card .card-foot .hint {
+  flex: 1 1 220px;
+}
+
+/* seat */
+
+.seat-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.seat-head .seat-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.seat-head .seat-name span {
+  color: var(--text-medium);
+  font-size: 13px;
+}
+.seat-head .badge {
+  margin-left: auto;
+}
+.seat-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* motions */
+
+.motion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--separator);
+}
+.motion:first-child {
+  border-top: 0;
+}
+.motion-text {
+  flex: 1 1 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.motion-text code {
+  color: var(--text-medium);
+  font: 12px/1.4 var(--font-mono);
+  overflow-wrap: anywhere;
+}
+.motion-text .hint {
+  font-size: 12px;
+}
+.motion > .badge,
+.motion > button {
+  flex: none;
+}
+.motions-link {
+  margin-top: 14px;
+}
+
+/* One column with the shared layout; the wider status column only fits side by side */
+@media (max-width: 800px) {
+  .kill-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 540px) {
+  .kill-card .card-foot button {
+    width: 100%;
+  }
+  .kill-card .card-foot .hint {
+    flex: none;
+  }
+}

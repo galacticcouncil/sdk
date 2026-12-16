@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hydration · Claim</title>
+    <script>
+      try {
+        var t = localStorage.getItem('hydration-utilities:theme');
+        document.documentElement.dataset.theme =
+          t ||
+          (matchMedia('(prefers-color-scheme: light)').matches
+            ? 'light'
+            : 'dark');
+      } catch (e) {}
+    </script>
+    <link rel="icon" href="/assets/hydration-mark.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/assets/fonts/GeistRegular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/assets/fonts/GazpachoMedium.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/assets/recovery.css" />
+  </head>
+
+  <body data-page="claim" data-preconnect>
+    <main class="page wrap" id="main">
+      <div class="page-head">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="/">All utilities</a>
+          <span data-icon="chevron-right"></span>
+          <span>Recovery</span>
+        </nav>
+        <h1 class="page-title">Claim</h1>
+        <p class="page-lede">Redeem an undelivered Wormhole NTT transfer.</p>
+      </div>
+
+      <div class="layout">
+        <div class="stack">
+          <form class="card" id="claim-form" novalidate>
+            <div class="field">
+              <div class="field-head">
+                <label class="label" for="vaa">Transfer identifier</label>
+                <button class="link-btn" type="button" data-paste="vaa">
+                  <span data-icon="copy"></span>Paste
+                </button>
+              </div>
+              <textarea
+                id="vaa"
+                name="vaa"
+                rows="3"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="Wormholescan link, chain/emitter/sequence, source transaction hash or signed VAA"
+                aria-describedby="vaa-hint"
+                required
+              ></textarea>
+              <p class="hint" id="vaa-hint">
+                A transaction hash works once the Wormhole guardians have signed
+                the message.
+              </p>
+            </div>
+
+            <div class="card-foot">
+              <span class="assure"
+                ><span data-icon="shield"></span>No wallet needed for this
+                step</span
+              >
+              <button id="submit" class="btn-primary" type="submit">
+                <span class="btn-label">Read transfer</span>
+                <span data-icon="arrow-right"></span>
+                <span class="btn-spinner" aria-hidden="true"></span>
+              </button>
+            </div>
+          </form>
+
+          <div id="result" class="stack" aria-live="polite"></div>
+
+          <section class="card status" id="status" hidden>
+            <h2 id="status-title">Status</h2>
+            <pre id="status-log"></pre>
+          </section>
+        </div>
+
+        <aside class="stack" aria-label="About claims">
+          <section class="card help-card">
+            <img class="help-art is-violet" src="/assets/claim.svg" alt="" />
+            <h2>Who receives the funds?</h2>
+            <p class="card-desc">
+              The signed message fixes the recipient and destination. Anyone can
+              pay the gas to complete delivery.
+            </p>
+            <details class="disclosure">
+              <summary>
+                Which formats can I use?<span data-icon="chevron-down"></span>
+              </summary>
+              <p>
+                A Wormholescan link, the bare
+                <code>chain/emitter/sequence</code>
+                id it ends with, the source transaction hash, or the signed VAA
+                itself - base64 as the guardians issue it, or 0x hex.
+              </p>
+            </details>
+            <details class="disclosure">
+              <summary>
+                What if the claim fails?<span data-icon="chevron-down"></span>
+              </summary>
+              <p>
+                The claim is simulated before your wallet is asked. A temporary
+                capacity limit clears as the window rolls on; a transfer larger
+                than the whole limit never fits and waiting does not help.
+                Nothing is spent until you sign.
+              </p>
+            </details>
+            <a class="arrow-link is-violet" href="/apps/breakers/"
+              >Check bridge limits<span data-icon="arrow-right"></span
+            ></a>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <script type="module" src="/dist/page.js"></script>
+    <script type="module" src="/dist/claim.js"></script>
+  </body>
+</html>

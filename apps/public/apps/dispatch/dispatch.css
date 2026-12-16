@@ -1,0 +1,10 @@
+/* Dispatch - route specifics on top of the shared styles. */
+
+#gas {
+  font-family: var(--font-mono);
+}
+
+#preview .kv-value {
+  max-height: 12em;
+  overflow: auto;
+}

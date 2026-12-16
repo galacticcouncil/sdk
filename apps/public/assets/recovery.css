@@ -1,0 +1,88 @@
+/* Recovery tools (Rescue, Claim) - on top of the shared styles. */
+
+.mono-input {
+  font-family: var(--font-mono);
+}
+
+.help-card {
+  position: relative;
+  overflow: hidden;
+}
+.help-art {
+  display: block;
+  width: calc(100% + 52px);
+  max-width: none;
+  height: 170px;
+  margin: -26px -26px 14px;
+  object-fit: contain;
+  background: radial-gradient(
+    70% 90% at 50% 45%,
+    var(--wash) 0%,
+    transparent 72%
+  );
+}
+.help-art.is-pink {
+  --wash: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.help-art.is-violet {
+  --wash: color-mix(in srgb, var(--violet) 14%, transparent);
+}
+:root[data-theme='light'] .help-art {
+  filter: saturate(1.5) brightness(0.72) contrast(1.2);
+}
+.help-card .arrow-link {
+  margin-top: 6px;
+}
+.arrow-link.is-pink {
+  color: var(--pink);
+}
+.arrow-link.is-violet {
+  color: var(--violet);
+}
+
+.sweep {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 0;
+  border-top: 1px solid var(--separator);
+}
+.sweep > div {
+  min-width: 0;
+}
+.sweep strong {
+  display: block;
+  font-weight: 500;
+}
+.sweep .hint {
+  overflow-wrap: anywhere;
+}
+
+.topup {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+.topup input {
+  min-height: 42px;
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+}
+
+.signer-row {
+  margin-top: 18px;
+}
+.signer-row .actions {
+  margin-top: 10px;
+}
+
+@media (max-width: 540px) {
+  .sweep {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .topup {
+    flex-direction: column;
+  }
+}

@@ -1,65 +1,241 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Hydration · SDK Utilities</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <script>
+      try {
+        var t = localStorage.getItem('hydration-utilities:theme');
+        document.documentElement.dataset.theme =
+          t ||
+          (matchMedia('(prefers-color-scheme: light)').matches
+            ? 'light'
+            : 'dark');
+      } catch (e) {}
+    </script>
+    <link rel="icon" href="/assets/hydration-mark.svg" type="image/svg+xml" />
     <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
+      rel="preload"
+      href="/assets/fonts/GeistRegular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
     />
-    <link rel="stylesheet" href="./styles.css" />
+    <link
+      rel="preload"
+      href="/assets/fonts/GazpachoMedium.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/assets/overview.css" />
   </head>
-  <body>
-    <main class="container">
-      <header class="hero">
-        <h1>SDK Utilities</h1>
-        <p class="lede">Hosted helpers for working with the Hydration SDKs.</p>
-      </header>
 
-      <!-- Launcher grid. One entry per hosted tool, in the order they
-           should be reached for - rescue first. -->
-      <div class="tiles">
-        <a class="tile" href="./rescue/">
-          <h3>Rescue</h3>
-          <p>Recover a bridge deposit stranded in a phantom account.</p>
+  <body>
+    <main class="page wrap" id="main">
+      <div class="overview-head">
+        <div>
+          <h1 class="page-title">SDK Utilities</h1>
+          <p class="page-lede">
+            Tools for bridge recovery, monitoring and on-chain operations.
+          </p>
+        </div>
+        <div class="search" role="search">
+          <span data-icon="search"></span>
+          <label class="sr-only" for="search">Search utilities</label>
+          <input
+            id="search"
+            type="search"
+            placeholder="Search utilities"
+            autocomplete="off"
+            spellcheck="false"
+            aria-controls="features utilities"
+          />
+          <kbd aria-hidden="true">/</kbd>
+        </div>
+      </div>
+
+      <div class="features" id="features">
+        <a
+          class="feature is-pink"
+          href="/apps/rescue/"
+          data-tool
+          data-section="recovery"
+          data-search="rescue recovery phantom account bridge deposit sweep scan address recover stranded"
+        >
+          <span class="feature-body">
+            <span class="feature-title">Rescue</span>
+            <span class="feature-desc"
+              >Recover a bridge deposit held in a phantom account.</span
+            >
+            <span class="feature-cta"
+              >Scan address<span data-icon="arrow-right"></span
+            ></span>
+          </span>
+          <img class="feature-art" src="/assets/rescue.svg" alt="" />
         </a>
-        <a class="tile" href="./claim/">
-          <h3>Claim</h3>
-          <p>Redeem a Wormhole NTT transfer that was never delivered.</p>
-        </a>
-        <a class="tile" href="./breakers/">
-          <h3>Circuit Breakers</h3>
-          <p>Bridge limits and NTT rate limits, with the headroom left.</p>
-        </a>
-        <a class="tile" href="./tc-voting/">
-          <h3>TC Voting</h3>
-          <p>Vote, close and propose from an EVM-held committee seat.</p>
-        </a>
-        <a class="tile" href="./dispatch/">
-          <h3>Dispatch</h3>
-          <p>Run any substrate call from an EVM account.</p>
-        </a>
-        <a class="tile" href="./killswitch/">
-          <h3>XCM Kill Switch</h3>
-          <p>Suspend all XCM from any committee seat, EVM or substrate.</p>
-        </a>
-        <a class="tile" href="./amm/">
-          <h3>AMM Monitor</h3>
-          <p>Watch the event-driven pool store commit, block by block.</p>
+        <a
+          class="feature is-violet"
+          href="/apps/claim/"
+          data-tool
+          data-section="recovery"
+          data-search="claim recovery wormhole ntt transfer redeem vaa read transfer undelivered relayer"
+        >
+          <span class="feature-body">
+            <span class="feature-title">Claim</span>
+            <span class="feature-desc"
+              >Redeem a Wormhole NTT transfer that never arrived.</span
+            >
+            <span class="feature-cta"
+              >Read transfer<span data-icon="arrow-right"></span
+            ></span>
+          </span>
+          <img class="feature-art" src="/assets/claim.svg" alt="" />
         </a>
       </div>
 
-      <footer class="foot">
-        <span>
-          Source ·
-          <a href="https://github.com/galacticcouncil/sdk"
-            >galacticcouncil/sdk</a
+      <div class="list-head">
+        <h2>More utilities</h2>
+        <div class="filters" role="group" aria-label="Filter utilities">
+          <button
+            type="button"
+            class="pill"
+            data-filter="all"
+            aria-pressed="true"
           >
-        </span>
-      </footer>
+            All
+          </button>
+          <button
+            type="button"
+            class="pill"
+            data-filter="monitoring"
+            aria-pressed="false"
+          >
+            Monitoring
+          </button>
+          <button
+            type="button"
+            class="pill"
+            data-filter="operations"
+            aria-pressed="false"
+          >
+            Operations
+          </button>
+        </div>
+      </div>
+
+      <ul class="tool-list" id="utilities">
+        <li
+          data-tool
+          data-section="monitoring"
+          data-search="circuit breakers monitoring bridge limits capacity withdrawal deposit ntt rate limit locked"
+        >
+          <a href="/apps/breakers/">
+            <span class="tile-icon"><span data-icon="gauge"></span></span>
+            <span class="tool-name">Circuit Breakers</span>
+            <span class="tool-desc"
+              >Check bridge limits and remaining transfer capacity.</span
+            >
+            <span class="badge">Monitoring</span>
+            <span data-icon="chevron-right"></span>
+          </a>
+        </li>
+        <li
+          data-tool
+          data-section="monitoring"
+          data-search="amm monitor monitoring pool liquidity omnipool stableswap reserve peg block rpc"
+        >
+          <a href="/apps/amm/">
+            <span class="tile-icon"><span data-icon="activity"></span></span>
+            <span class="tool-name">AMM Monitor</span>
+            <span class="tool-desc"
+              >Track liquidity pool changes block by block.</span
+            >
+            <span class="badge">Monitoring</span>
+            <span data-icon="chevron-right"></span>
+          </a>
+        </li>
+        <li
+          data-tool
+          data-section="operations"
+          data-search="tc voting operations technical committee vote proposal close aye nay seat governance"
+        >
+          <a href="/apps/tc-voting/">
+            <span class="tile-icon is-violet"
+              ><span data-icon="vote"></span
+            ></span>
+            <span class="tool-name">TC Voting</span>
+            <span class="tool-desc"
+              >Vote on or close Technical Committee proposals.</span
+            >
+            <span class="badge">Operations</span>
+            <span data-icon="chevron-right"></span>
+          </a>
+        </li>
+        <li
+          data-tool
+          data-section="operations"
+          data-search="dispatch operations substrate call calldata evm precompile decode propose proposal"
+        >
+          <a href="/apps/dispatch/">
+            <span class="tile-icon is-violet"
+              ><span data-icon="code"></span
+            ></span>
+            <span class="tool-name">Dispatch</span>
+            <span class="tool-desc"
+              >Run a Substrate call from an EVM account.</span
+            >
+            <span class="badge">Operations</span>
+            <span data-icon="chevron-right"></span>
+          </a>
+        </li>
+        <li
+          data-tool
+          data-section="operations"
+          data-search="xcm kill switch operations emergency suspend pause cross-chain messages committee seat motion resume"
+        >
+          <a href="/apps/killswitch-xcm/">
+            <span class="tile-icon is-red"
+              ><span data-icon="power"></span
+            ></span>
+            <span class="tool-name">XCM Kill Switch</span>
+            <span class="tool-desc"
+              >Suspend cross-chain messages from a committee seat.</span
+            >
+            <span class="badge is-bad">Emergency</span>
+            <span data-icon="chevron-right"></span>
+          </a>
+        </li>
+        <li
+          data-tool
+          data-section="operations"
+          data-search="ntt kill switch operations emergency pause wormhole bridge manager committee seat motion resume unpause"
+        >
+          <a href="/apps/killswitch-ntt/">
+            <span class="tile-icon is-red"
+              ><span data-icon="power"></span
+            ></span>
+            <span class="tool-name">NTT Kill Switch</span>
+            <span class="tool-desc"
+              >Pause Wormhole NTT bridges from a committee seat.</span
+            >
+            <span class="badge is-bad">Emergency</span>
+            <span data-icon="chevron-right"></span>
+          </a>
+        </li>
+      </ul>
+
+      <div class="empty" id="empty" hidden>
+        <p>No utility matches <strong id="empty-term"></strong>.</p>
+        <button type="button" class="btn-ghost btn-sm" id="clear-search">
+          Clear search
+        </button>
+      </div>
     </main>
+
+    <script type="module" src="/dist/page.js"></script>
+    <script type="module" src="/dist/root.js"></script>
   </body>
 </html>

@@ -1,0 +1,39 @@
+/* TC Voting - proposal cards on top of the shared styles. */
+
+.head-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.proposal {
+  padding: 22px 0;
+  border-top: 1px solid var(--separator);
+}
+.proposal:first-child {
+  padding-top: 4px;
+  border-top: 0;
+}
+.proposal:last-child {
+  padding-bottom: 0;
+}
+
+.proposal h3 {
+  margin-bottom: 14px;
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+
+.proposal .tally {
+  margin: 14px 0 0;
+}
+
+.proposal-note {
+  margin: 14px 0 0;
+  color: var(--text-medium);
+  font-size: 13px;
+}
+
+.proposal .actions {
+  margin-top: 18px;
+}

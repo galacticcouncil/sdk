@@ -1,0 +1,137 @@
+/* Circuit Breakers - meters and summary on top of the shared styles. */
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 18px;
+  background: var(--bg-elev);
+  border: 1px solid var(--separator);
+  border-radius: 14px;
+}
+.stat-label {
+  color: var(--muted);
+  font: 500 11px/1.4 var(--font-mono);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+.stat-value {
+  font: 500 18px/1.3 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.stat.is-ok .stat-value {
+  color: var(--green);
+}
+.stat.is-warn .stat-value {
+  color: var(--amber);
+}
+.stat.is-bad .stat-value {
+  color: var(--red);
+}
+
+/* global */
+
+.global-card {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.7fr) minmax(0, 2fr);
+  gap: 24px;
+  align-items: start;
+}
+.global-intro .hint {
+  margin-top: 6px;
+}
+.global-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.global-head .meter {
+  flex: 1;
+  min-width: 0;
+}
+.global-rows {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  column-gap: 28px;
+}
+.global-rows .kv:first-child,
+.global-rows .kv:nth-child(2) {
+  border-top: 0;
+}
+
+/* meters: bar with its numbers, colour from the health class */
+
+.meter {
+  display: grid;
+  gap: 6px;
+  min-width: 190px;
+}
+.meter-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--panel-hover);
+}
+.meter-fill {
+  height: 100%;
+  border-radius: 3px;
+  background: var(--sky);
+  transition: width 300ms var(--ease);
+}
+.meter.is-warn .meter-fill {
+  background: var(--amber);
+}
+.meter.is-bad .meter-fill {
+  background: var(--red);
+}
+.meter.is-none .meter-fill {
+  background: var(--muted);
+}
+.meter-label {
+  color: var(--text-medium);
+  font: 12px/1.3 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table td.delta {
+  color: var(--amber);
+}
+.table td.wide {
+  min-width: 210px;
+}
+.table td .last {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font: 11px/1.3 var(--font-mono);
+}
+.table tr.is-locked td {
+  background: color-mix(in srgb, var(--red) 6%, transparent);
+}
+
+@media (max-width: 800px) {
+  .global-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 540px) {
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .stat:first-child {
+    grid-column: 1 / -1;
+  }
+  .global-head .meter-label {
+    white-space: normal;
+  }
+}

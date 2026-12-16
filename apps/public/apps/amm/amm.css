@@ -1,0 +1,231 @@
+/* AMM Monitor - endpoint toolbar, store stats and live state table. */
+
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.toolbar .field {
+  flex: 1 1 200px;
+  max-width: 300px;
+  margin: 0;
+}
+.toolbar .btn-primary,
+.toolbar .btn-ghost {
+  flex: none;
+  min-height: 52px;
+}
+
+.types {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 22px;
+  padding-top: 20px;
+  border-top: 1px solid var(--separator);
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pill {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--text-medium);
+  font: 500 13px/1 var(--font-sans);
+  cursor: pointer;
+  transition:
+    background var(--dur) var(--ease),
+    color var(--dur) var(--ease);
+}
+.pill:hover:not(:disabled) {
+  background: var(--panel-hover);
+  color: var(--text-high);
+}
+.pill:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.pill.is-on {
+  border-color: transparent;
+  background: var(--accent-soft);
+  color: var(--primary);
+}
+
+/* Every group shares one row; query names get a double share */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(0, 2fr);
+  gap: 24px;
+}
+
+.stat-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.group-label {
+  color: var(--muted);
+  font: 500 11px/1.4 var(--font-mono);
+  letter-spacing: 0.075em;
+  text-transform: uppercase;
+}
+
+/* Query names are identifiers, so they keep their case and stay small */
+.compact-list {
+  display: grid;
+  gap: 4px 14px;
+}
+.compact-list.cols-2 {
+  grid-template-columns: 1fr auto;
+}
+.compact-list.cols-3 {
+  grid-template-columns: 1fr auto auto;
+}
+.compact-row {
+  display: contents;
+}
+.compact .q {
+  overflow: hidden;
+  color: var(--text-medium);
+  font: 12px/1.5 var(--font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.compact .n {
+  font: 12px/1.5 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.compact .n.is-warn {
+  color: var(--amber);
+}
+
+.head-tools .check {
+  align-items: center;
+  color: var(--text-medium);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.head-tools .check input {
+  margin: 0;
+}
+
+.table-note code {
+  font-family: var(--font-mono);
+}
+
+/* Block leads the table; fix it so rows line up */
+.table th:first-child,
+.table td:first-child {
+  width: 96px;
+  text-align: left;
+}
+
+.asset {
+  white-space: nowrap;
+}
+.asset-symbol {
+  font-weight: 500;
+}
+.asset-id {
+  margin-left: 6px;
+  color: var(--muted);
+  font: 11px/1 var(--font-mono);
+}
+
+.up {
+  color: var(--green);
+}
+.down {
+  color: var(--red);
+}
+
+/* Recency bands: rows sharing a block share a shade, newest strongest */
+.table tr td {
+  transition: background 500ms var(--ease);
+}
+.table tr.age-0 td {
+  background: color-mix(in srgb, var(--primary) 10%, transparent);
+}
+.table tr.age-1 td {
+  background: color-mix(in srgb, var(--primary) 5.5%, transparent);
+}
+.table tr.age-2 td {
+  background: color-mix(in srgb, var(--primary) 2.5%, transparent);
+}
+.table tr.age-0 td:first-child {
+  box-shadow: inset 2px 0 0 var(--primary);
+}
+
+@media (max-width: 1100px) {
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .stat-group.heaviest {
+    grid-column: span 3;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Stacked rows: the pool type leads, its block on the right */
+  .table.is-stacked td:nth-child(2) {
+    order: -1;
+    justify-self: start;
+  }
+  .table.is-stacked td:nth-child(1) {
+    justify-self: end;
+    width: auto;
+    text-align: right;
+  }
+  /* Symbol and its id on one line */
+  .table.is-stacked td.asset {
+    grid-template-columns: 84px auto minmax(0, 1fr);
+    align-items: baseline;
+  }
+  .table.is-stacked td.asset > * {
+    grid-column: auto;
+  }
+  .table.is-stacked tr.age-0 td,
+  .table.is-stacked tr.age-1 td,
+  .table.is-stacked tr.age-2 td {
+    background: none;
+    box-shadow: none;
+  }
+  .table.is-stacked tr.age-0 {
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    box-shadow: inset 2px 0 0 var(--primary);
+  }
+  .table.is-stacked tr.age-1 {
+    background: color-mix(in srgb, var(--primary) 5.5%, transparent);
+  }
+  .table.is-stacked tr.age-2 {
+    background: color-mix(in srgb, var(--primary) 2.5%, transparent);
+  }
+}
+
+@media (max-width: 540px) {
+  /* One group per row: names and numbers get the full width */
+  .stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stat-group.heaviest {
+    grid-column: auto;
+  }
+  .toolbar .field {
+    max-width: none;
+  }
+  .toolbar .btn-primary,
+  .toolbar .btn-ghost {
+    width: 100%;
+  }
+}

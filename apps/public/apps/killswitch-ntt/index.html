@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hydration · NTT Kill Switch</title>
+    <script>
+      try {
+        var t = localStorage.getItem('hydration-utilities:theme');
+        document.documentElement.dataset.theme =
+          t ||
+          (matchMedia('(prefers-color-scheme: light)').matches
+            ? 'light'
+            : 'dark');
+      } catch (e) {}
+    </script>
+    <link rel="icon" href="/assets/hydration-mark.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/assets/fonts/GeistRegular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/assets/fonts/GazpachoMedium.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/assets/killswitch.css" />
+    <link rel="stylesheet" href="/apps/killswitch-ntt/killswitch-ntt.css" />
+  </head>
+
+  <body data-page="killswitch-ntt" data-preconnect>
+    <main class="page wrap" id="main">
+      <div class="page-head">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="/">All utilities</a>
+          <span data-icon="chevron-right"></span>
+          <span>Operations</span>
+        </nav>
+        <h1 class="page-title">NTT Kill Switch</h1>
+        <p class="page-lede">
+          Pause Hydration's Wormhole NTT bridges from a single Technical
+          Committee seat.
+        </p>
+      </div>
+
+      <div class="layout kill-layout">
+        <div class="stack">
+          <section class="card kill-card" aria-labelledby="pause-title">
+            <div class="card-head">
+              <h2 id="pause-title">Pause all NTT bridges</h2>
+              <span class="badge is-bad">Emergency</span>
+            </div>
+            <p class="card-desc">
+              Any single committee seat can pause. The NttPauser pauses each
+              chosen manager in the block the transaction lands in.
+            </p>
+
+            <div class="field scope">
+              <span class="label" id="scope-label">Scope</span>
+              <div class="filters" role="group" aria-labelledby="scope-label">
+                <button
+                  id="scope-all"
+                  type="button"
+                  class="pill"
+                  aria-pressed="true"
+                >
+                  All managers
+                </button>
+                <button
+                  id="scope-one"
+                  type="button"
+                  class="pill"
+                  aria-pressed="false"
+                >
+                  Single manager
+                </button>
+              </div>
+              <label class="sr-only" for="scope-manager">Manager</label>
+              <select id="scope-manager" hidden></select>
+              <p id="scope-hint" class="hint"></p>
+            </div>
+
+            <ul class="consequences">
+              <li>
+                <span data-icon="arrow-up-right"></span>
+                <div>
+                  <strong>Outbound transfers revert</strong>
+                  <p>Users keep their funds; nothing leaves Hydration.</p>
+                </div>
+              </li>
+              <li>
+                <span data-icon="arrow-left"></span>
+                <div>
+                  <strong>Inbound transfers wait</strong>
+                  <p>
+                    Their VAAs stay unconsumed and can be redeemed once the
+                    manager resumes. Queued transfers cannot complete.
+                  </p>
+                </div>
+              </li>
+              <li>
+                <span data-icon="shield"></span>
+                <div>
+                  <strong>One seat cannot resume it</strong>
+                  <p>
+                    Resuming takes a committee motion passed by a majority, run
+                    as the EmergencyAdmin.
+                  </p>
+                </div>
+              </li>
+            </ul>
+
+            <details class="disclosure">
+              <summary>
+                Call details<span data-icon="chevron-down"></span>
+              </summary>
+              <div id="calls"></div>
+            </details>
+
+            <div id="signer" class="signer-check"></div>
+
+            <label class="check ack">
+              <input id="ack" type="checkbox" />
+              <span id="ack-text">
+                I understand this pauses NTT bridges on Hydration and only a
+                committee motion can resume them.
+              </span>
+            </label>
+
+            <div class="card-foot">
+              <p id="pause-why" class="hint" aria-live="polite"></p>
+              <button id="pause" class="btn-danger" type="button" disabled>
+                <span class="btn-label">Review pause</span>
+                <span data-icon="arrow-right"></span>
+                <span class="btn-spinner"></span>
+              </button>
+            </div>
+          </section>
+
+          <section class="card status" id="status" hidden>
+            <h2 id="status-title">Status</h2>
+            <pre id="status-log"></pre>
+          </section>
+
+          <section class="card managers-card" aria-labelledby="managers-title">
+            <div class="card-head">
+              <h2 id="managers-title">Managers</h2>
+              <span id="managers-count" class="badge">Loading…</span>
+            </div>
+            <p class="card-desc">
+              Every Hydration manager in the NTT registry. Choose one to pause
+              it alone.
+            </p>
+            <div id="managers" class="managers"></div>
+          </section>
+        </div>
+
+        <aside class="stack" aria-label="Seat and status">
+          <section class="card" aria-labelledby="ntt-title">
+            <div class="card-head">
+              <h2 id="ntt-title">NTT status</h2>
+              <button id="refresh" class="btn-ghost btn-sm" type="button">
+                <span data-icon="refresh"></span>
+                <span class="btn-label">Refresh</span>
+                <span class="btn-spinner"></span>
+              </button>
+            </div>
+            <div id="ntt" aria-live="polite">
+              <p class="hint">Loading…</p>
+            </div>
+          </section>
+
+          <section class="card" aria-labelledby="seat-title">
+            <h2 id="seat-title">Committee seat</h2>
+            <p class="card-desc">
+              An EVM seat calls the NttPauser directly (Rabby, MetaMask, Trezor
+              through Rabby); a Substrate seat signs an
+              <code>EVM.call</code> with its extension.
+            </p>
+            <div id="wallet"></div>
+          </section>
+
+          <section class="card" aria-labelledby="motions-title">
+            <h2 id="motions-title">Committee motions</h2>
+            <p class="card-desc" id="motions-desc">
+              Proposing opens a <code>TechnicalCommittee.propose</code> that
+              unpauses as the EmergencyAdmin once a majority votes aye.
+            </p>
+            <div id="motions"></div>
+            <a class="arrow-link motions-link" href="/apps/tc-voting/"
+              >Vote and close in TC Voting<span data-icon="arrow-right"></span
+            ></a>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <script type="module" src="/dist/page.js"></script>
+    <script type="module" src="/dist/killswitch-ntt.js"></script>
+  </body>
+</html>

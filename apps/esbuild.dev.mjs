@@ -1,18 +1,21 @@
 import esbuild from 'esbuild';
 import { wasmLoader } from 'esbuild-plugin-wasm';
-import { createProxyServer } from '../esbuild.proxy.mjs';
+import { createDevServer } from './esbuild.serve.mjs';
 
 const plugins = [wasmLoader({ mode: 'deferred' })];
 
 const options = {
   entryPoints: [
-    { in: 'src/rescue/app.ts', out: 'rescue' },
-    { in: 'src/amm/app.ts', out: 'amm' },
-    { in: 'src/claim/app.ts', out: 'claim' },
-    { in: 'src/breakers/app.ts', out: 'breakers' },
-    { in: 'src/tc-voting/app.ts', out: 'tc-voting' },
-    { in: 'src/dispatch/app.ts', out: 'dispatch' },
-    { in: 'src/killswitch/app.ts', out: 'killswitch' },
+    { in: 'src/page.ts', out: 'page' },
+    { in: 'src/root.ts', out: 'root' },
+    { in: 'src/apps/rescue/app.ts', out: 'rescue' },
+    { in: 'src/apps/amm/app.ts', out: 'amm' },
+    { in: 'src/apps/claim/app.ts', out: 'claim' },
+    { in: 'src/apps/breakers/app.ts', out: 'breakers' },
+    { in: 'src/apps/tc-voting/app.ts', out: 'tc-voting' },
+    { in: 'src/apps/dispatch/app.ts', out: 'dispatch' },
+    { in: 'src/apps/killswitch-xcm/app.ts', out: 'killswitch-xcm' },
+    { in: 'src/apps/killswitch-ntt/app.ts', out: 'killswitch-ntt' },
   ],
   bundle: true,
   format: 'esm',
@@ -33,8 +36,4 @@ const options = {
 const ctx = await esbuild.context({ ...options, plugins });
 await ctx.rebuild();
 await ctx.watch();
-const localServer = await ctx.serve({
-  servedir: './public',
-  host: '127.0.0.1',
-});
-createProxyServer(localServer);
+createDevServer('./public');

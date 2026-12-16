@@ -1,0 +1,155 @@
+/* Monitoring tools (Circuit Breakers, AMM Monitor) - full-width tables. */
+
+.section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin: 40px 0 16px;
+}
+.section-head h2 {
+  font-size: 22px;
+}
+.section-head .hint {
+  margin-top: 4px;
+}
+
+/* One row: a fixed-width search, so it never resolves against the row itself */
+.head-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.head-tools .search {
+  flex: 0 1 320px;
+  width: auto;
+}
+.head-tools > button {
+  flex: none;
+  min-height: 44px;
+}
+
+.table-note {
+  margin: 12px 0 0;
+  color: var(--text-medium);
+  font-size: 13px;
+}
+
+.table .soft {
+  color: var(--text-medium);
+}
+.table td.kind {
+  font-weight: 500;
+}
+.table td .msg {
+  color: var(--text-medium);
+  white-space: normal;
+}
+
+.table-wrap.scroll {
+  max-height: 65vh;
+  overflow: auto;
+}
+.table-wrap.scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--bg-elev);
+}
+
+.section-error {
+  margin-bottom: 12px;
+}
+
+@media (max-width: 800px) {
+  .section-head {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .head-tools .search {
+    flex: 1;
+    width: auto;
+  }
+}
+
+/*
+ * Stacked tables: below 640px every row becomes a block. The first two cells
+ * share the top line; each other cell sits under its column label.
+ */
+@media (max-width: 640px) {
+  .table-wrap.scroll:has(.is-stacked) {
+    max-height: none;
+    overflow: clip;
+  }
+  .table.is-stacked,
+  .table.is-stacked tbody {
+    display: block;
+  }
+  .table.is-stacked thead {
+    display: block;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .table.is-stacked tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--separator);
+  }
+  .table.is-stacked tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .table.is-stacked td {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    grid-column: 1 / -1;
+    align-items: start;
+    gap: 4px 12px;
+    min-width: 0;
+    padding: 5px 0;
+    border: 0;
+    text-align: left;
+    white-space: normal;
+  }
+  .table.is-stacked td > * {
+    grid-column: 2;
+  }
+  .table.is-stacked td::before {
+    content: attr(data-label);
+    color: var(--muted);
+    font: 500 11px/1.7 var(--font-mono);
+    letter-spacing: 0.075em;
+    text-transform: uppercase;
+  }
+  .table.is-stacked td:nth-child(-n + 2) {
+    display: block;
+    grid-column: auto;
+    padding: 0 0 8px;
+  }
+  .table.is-stacked td:nth-child(2) {
+    justify-self: end;
+  }
+  .table.is-stacked td:nth-child(-n + 2)::before,
+  .table.is-stacked td[colspan]::before {
+    content: none;
+  }
+  .table.is-stacked td[colspan] {
+    display: block;
+    grid-column: 1 / -1;
+  }
+  .table.is-stacked td.wide {
+    min-width: 0;
+  }
+  .table.is-stacked .meter {
+    min-width: 0;
+  }
+  .table.is-stacked .meter-label {
+    white-space: normal;
+  }
+}

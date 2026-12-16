@@ -1,0 +1,68 @@
+/* NTT Kill Switch - scope picker and manager list on top of the kill switch styles. */
+
+.scope {
+  margin: 4px 0 22px;
+}
+.scope select {
+  margin-top: 4px;
+}
+
+/* managers: two columns in the wide card, one when narrow */
+
+.managers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 32px;
+}
+.manager {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--separator);
+}
+.manager:nth-child(-n + 2) {
+  border-top: 0;
+}
+.manager-id {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  margin-right: auto;
+}
+.manager-id .kv-copy {
+  color: var(--text-medium);
+  font: 12px/1.4 var(--font-mono);
+}
+.manager > .badge,
+.manager > button {
+  flex: none;
+}
+.manager > button {
+  min-height: 30px;
+}
+.manager.is-selected {
+  padding-inline: 10px;
+  border-radius: var(--radius-input);
+  background: color-mix(in srgb, var(--red) 7%, transparent);
+}
+
+@media (max-width: 640px) {
+  .managers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .manager:nth-child(2) {
+    border-top: 1px solid var(--separator);
+  }
+}
+
+/* One column: status, seat and motions before the long manager list */
+@media (max-width: 800px) {
+  .kill-layout > .stack {
+    display: contents;
+  }
+  .managers-card {
+    order: 1;
+  }
+}
