@@ -330,7 +330,7 @@ export class Parachain<
 
   async getMin(asset: Asset): Promise<AssetAmount> {
     const type = this.getMinType();
-    if (type) {
+    if (type && this.getBalanceType(asset) === SubstrateBalanceType.Assets) {
       return this.balanceClient.getMin(asset, type);
     }
 
