@@ -48,7 +48,7 @@ const balanceField = (response: any): bigint =>
   BigInt(response?.balance?.toString() ?? '0');
 
 const minBalanceField = (response: any): bigint =>
-  BigInt(response?.minBalance?.toString() ?? '0');
+  BigInt(response?.min_balance?.toString() ?? '0');
 
 /**
  * Storage maps keyed (account, asset) — i.e. account first, so the account can
