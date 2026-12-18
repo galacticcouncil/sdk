@@ -5,6 +5,7 @@ import { AaveUtils } from './aave';
 import { AssetClient, BalanceClient, ChainParams } from './client';
 import { EvmClient } from './evm';
 import { LiquidityMiningApi, LiquidityMiningClient } from './farm';
+import { IceApi, IceClient } from './ice';
 import { PoolContextProvider } from './pool';
 import { TradeRouter, TradeScheduler } from './sor';
 import { StakingApi, StakingClient } from './staking';
@@ -22,6 +23,7 @@ export type SdkCtx = {
     scheduler: TradeScheduler;
     staking: StakingApi;
     farm: LiquidityMiningApi;
+    ice: IceApi;
   };
   client: {
     asset: AssetClient;
@@ -59,6 +61,7 @@ export async function createSdkContext(
   const balance = new BalanceClient(client, at);
   const stakingClient = new StakingClient(client);
   const farmClient = new LiquidityMiningClient(client);
+  const iceClient = new IceClient(client, at);
 
   // Initialize APIs
   const aave = new AaveUtils(evm, balance.erc20);
@@ -69,6 +72,7 @@ export async function createSdkContext(
 
   const staking = new StakingApi(stakingClient, balance);
   const farm = new LiquidityMiningApi(farmClient, balance);
+  const ice = new IceApi(iceClient);
 
   return {
     api: {
@@ -77,6 +81,7 @@ export async function createSdkContext(
       scheduler,
       staking,
       farm,
+      ice,
     },
     client: {
       asset: new AssetClient(client),

@@ -49,6 +49,11 @@
       "import": "./build/farm/index.mjs",
       "require": "./build/farm/index.cjs"
     },
+    "./ice": {
+      "types": "./build/ice/index.d.ts",
+      "import": "./build/ice/index.mjs",
+      "require": "./build/ice/index.cjs"
+    },
     "./indexer": {
       "types": "./build/indexer/index.d.ts",
       "import": "./build/indexer/index.mjs",

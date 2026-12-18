@@ -18,7 +18,12 @@ factory.intentOrder(order);    // IntentOrderTxBuilder
 
 ## IntentMarketTxBuilder
 
-Submits a market swap intent. Min amount out is derived from `slippagePct` (default `1`).
+Submits a market swap intent. The swap spends its input in full; `slippagePct` (default `1`) sets the amounts by trade type:
+
+- Sell quote: spends `amountIn`, accepts at least `amountOut` less the slippage
+- Buy quote: spends `amountIn` plus the slippage, accepts at least `amountOut`
+
+`withMinAmountOut` replaces the accepted output only; a buy still spends the raised input. `sor.getTradeLimits(trade, slippagePct)` returns the same two amounts, for a balance check or a summary.
 
 ```ts
 const tx = await factory
@@ -68,6 +73,27 @@ const tx = await factory
 Slippage is encoded on-chain as `slippagePct * 10_000` (basis-points × 100).
 For TWAP orders, `withMinAmountOut` overrides the slippage-derived minimum;
 the output asset's existential deposit remains the floor.
+
+## IceApi
+
+Read-side helpers for placing intents, on the SDK context as `sdk.api.ice`.
+
+```ts
+const sdk = await createSdkContext(client);
+
+const trade = await sdk.api.router.getBestSell(5, 10, 10_000_000_000n);
+
+const tx = (await sdk.api.ice.isRoutable(trade.swaps))
+  ? await sdk.tx
+      .intentMarket(trade)
+      .withBeneficiary(address)
+      .withDeadline(await sdk.api.ice.getDeadline(10 * 60 * 1000))
+      .build()
+  : await sdk.tx.trade(trade).withBeneficiary(address).build();
+```
+
+- `isRoutable(swaps)`: whether every venue on a router route is open to the ICE solver, per `ICE.SolverRouting`. Omnipool and stableswap are open unless excluded; XYK, Aave wraps and Uniswap v3 pools need an inclusion; LBP and HSM are never solver venues. A route it rejects goes to the Router.
+- `getDeadline(durationMs)`: a deadline that far from the chain's current time, capped a minute under `Intent.MaxAllowedIntentDuration`.
 
 ## Tx shape
 
