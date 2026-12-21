@@ -25,5 +25,5 @@ export const zcash = new ZecChain({
   ],
   balance: ZecBalanceType.Transparent,
   ecosystem: Ecosystem.Zcash,
-  explorer: 'https://mainnet.zcashexplorer.app/',
+  explorer: 'https://zecblock.com/',
 });
