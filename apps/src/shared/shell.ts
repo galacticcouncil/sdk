@@ -95,6 +95,13 @@ export const ROUTES: Route[] = [
     href: '/apps/killswitch-ntt/',
     description: 'Pause Wormhole NTT bridges from a committee seat.',
   },
+  {
+    id: 'hydrationx',
+    name: 'HydrationX',
+    section: 'operations',
+    href: '/apps/hydrationx/',
+    description: 'Send transactions that run on Ethereum and the L2 at once.',
+  },
 ];
 
 const EXTERNAL = [

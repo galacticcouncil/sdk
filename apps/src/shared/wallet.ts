@@ -106,7 +106,11 @@ const EXTENSION_LOGOS = new Set([
   'manta-wallet-js',
 ]);
 
-const NETWORKS: Record<number, string> = { [HYDRATION_EVM_ID]: 'Hydration' };
+const NETWORKS: Record<number, string> = {
+  [HYDRATION_EVM_ID]: 'Hydration',
+  11155111: 'Sepolia',
+  426942: 'HydrationX testnet',
+};
 
 // --- helpers ---
 

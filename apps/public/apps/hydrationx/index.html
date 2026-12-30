@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hydration · HydrationX</title>
+    <script>
+      try {
+        var t = localStorage.getItem('hydration-utilities:theme');
+        document.documentElement.dataset.theme =
+          t ||
+          (matchMedia('(prefers-color-scheme: light)').matches
+            ? 'light'
+            : 'dark');
+      } catch (e) {}
+    </script>
+    <link rel="icon" href="/assets/hydration-mark.svg" type="image/svg+xml" />
+    <link
+      rel="preload"
+      href="/assets/fonts/GeistRegular.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="/assets/fonts/GazpachoMedium.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/assets/monitoring.css" />
+    <link rel="stylesheet" href="/apps/hydrationx/hydrationx.css" />
+  </head>
+
+  <body data-page="hydrationx">
+    <main class="page wrap" id="main">
+      <div class="page-head">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a href="/">All utilities</a>
+          <span data-icon="chevron-right"></span>
+          <span>Operations</span>
+        </nav>
+        <h1 class="page-title">HydrationX</h1>
+        <p class="page-lede">
+          HydrationX is Hydration's L2, here on Sepolia. A server called the
+          Composer builds its blocks and posts them to Ethereum in batches. An
+          EEZ contract on each chain passes calls and ETH to the other one, so
+          one transaction can run on both.
+        </p>
+      </div>
+
+      <nav class="tabs" aria-label="HydrationX">
+        <a class="pill" href="/apps/hydrationx/" aria-current="page">Console</a>
+      </nav>
+
+      <div id="trouble"></div>
+      <div id="network" class="stats"></div>
+
+      <div class="table-wrap">
+        <table class="table chains-table">
+          <thead>
+            <tr>
+              <th scope="col">Chain</th>
+              <th scope="col">ID</th>
+              <th scope="col">Block</th>
+              <th scope="col">EEZ contract</th>
+              <th scope="col" class="num">Your ETH</th>
+              <th scope="col" class="num">Your nonce</th>
+            </tr>
+          </thead>
+          <tbody id="chains"></tbody>
+        </table>
+      </div>
+
+      <div id="message"></div>
+
+      <div class="calls">
+        <section class="card call" aria-labelledby="eth-l1-title">
+          <div class="card-head">
+            <h2 id="eth-l1-title">ETH to HydrationX</h2>
+            <span class="way"
+              ><span class="side is-l1">L1</span>→<span class="side is-l2"
+                >L2</span
+              ></span
+            >
+          </div>
+          <p class="card-desc">
+            Locks ETH on Ethereum and pays it out on HydrationX.
+          </p>
+          <div class="field">
+            <label class="label" for="value-l1">Amount in ETH</label>
+            <input
+              id="value-l1"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              value="0.001"
+            />
+          </div>
+          <div class="card-foot">
+            <p id="why-l1" class="hint" aria-live="polite"></p>
+            <button id="send-l1" class="btn-primary" type="button">
+              <span class="btn-label">Connect wallet</span>
+              <span data-icon="arrow-right"></span>
+              <span class="btn-spinner"></span>
+            </button>
+          </div>
+          <details class="disclosure">
+            <summary>Details<span data-icon="chevron-down"></span></summary>
+            <div>
+              <p class="on">
+                <span class="side is-l1">L1</span>
+                <span
+                  >The wallet sends ETH to the address that stands there for its
+                  own L2 address. The EEZ contract keeps it.</span
+                >
+              </p>
+              <p class="on">
+                <span class="side is-l2">L2</span>
+                <span
+                  >A system transaction pays the same amount to the
+                  wallet.</span
+                >
+              </p>
+              <p>
+                It goes through the Composer’s RPC, not an ordinary Sepolia RPC.
+                The Composer puts it in the same Ethereum block as the batch
+                that delivers it. Without that batch it fails and still costs
+                gas.
+              </p>
+              <p>
+                The first time, the button creates that address and sends no
+                ETH. It is needed once. Then send again.
+              </p>
+              <h3>What the button sends</h3>
+              <div id="sends-l1"></div>
+            </div>
+          </details>
+        </section>
+
+        <section class="card call" aria-labelledby="eth-l2-title">
+          <div class="card-head">
+            <h2 id="eth-l2-title">ETH to Ethereum</h2>
+            <span class="way"
+              ><span class="side is-l2">L2</span>→<span class="side is-l1"
+                >L1</span
+              ></span
+            >
+          </div>
+          <p class="card-desc">
+            Takes ETH off HydrationX and pays it out on Ethereum.
+          </p>
+          <div class="field">
+            <label class="label" for="value-l2">Amount in ETH</label>
+            <input
+              id="value-l2"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              value="0.001"
+            />
+          </div>
+          <div class="card-foot">
+            <p id="why-l2" class="hint" aria-live="polite"></p>
+            <button id="send-l2" class="btn-primary" type="button">
+              <span class="btn-label">Connect wallet</span>
+              <span data-icon="arrow-right"></span>
+              <span class="btn-spinner"></span>
+            </button>
+          </div>
+          <details class="disclosure">
+            <summary>Details<span data-icon="chevron-down"></span></summary>
+            <div>
+              <p class="on">
+                <span class="side is-l2">L2</span>
+                <span
+                  >The wallet sends ETH to the address that stands there for its
+                  own L1 address. The ETH leaves HydrationX.</span
+                >
+              </p>
+              <p class="on">
+                <span class="side is-l1">L1</span>
+                <span
+                  >The next batch pays the same amount to the wallet, out of the
+                  ETH the EEZ contract holds for HydrationX.</span
+                >
+              </p>
+              <p>
+                The wallet pays gas on HydrationX only. The Composer pays for
+                the batch.
+              </p>
+              <p>
+                The first time, the button creates that address and sends no
+                ETH. It is needed once. Then send again.
+              </p>
+              <h3>What the button sends</h3>
+              <div id="sends-l2"></div>
+            </div>
+          </details>
+        </section>
+
+        <section class="card call is-wide" aria-labelledby="call-title">
+          <div class="card-head">
+            <h2 id="call-title">Any call</h2>
+          </div>
+          <p class="card-desc">
+            Calls any contract on the other chain, in one transaction.
+          </p>
+          <div id="call-examples" class="sent"></div>
+          <div class="call-fields">
+            <div class="field">
+              <label class="label" for="call-from">Way</label>
+              <select id="call-from">
+                <option value="l2">HydrationX → Ethereum</option>
+                <option value="l1">Ethereum → HydrationX</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="label" for="call-address"
+                >Contract on the other chain</label
+              >
+              <input
+                id="call-address"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="0x…"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="call-fn">Function or calldata</label>
+              <input
+                id="call-fn"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder="mint(address,address,uint256), or 0x…"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="call-values">Values</label>
+              <input
+                id="call-values"
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                placeholder='0x…, 1000000, [1, 2], "text"'
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="call-eth"
+                >ETH to send with it, optional</label
+              >
+              <input
+                id="call-eth"
+                type="text"
+                inputmode="decimal"
+                autocomplete="off"
+                placeholder="0"
+              />
+            </div>
+          </div>
+          <div class="card-foot">
+            <p id="why-call" class="hint" aria-live="polite"></p>
+            <button id="send-call" class="btn-primary" type="button">
+              <span class="btn-label">Connect wallet</span>
+              <span data-icon="arrow-right"></span>
+              <span class="btn-spinner"></span>
+            </button>
+          </div>
+          <details class="disclosure" open>
+            <summary>
+              What the button sends<span data-icon="chevron-down"></span>
+            </summary>
+            <div>
+              <div id="sends-call"></div>
+              <h3>What happens</h3>
+              <p>
+                The wallet calls an address on its own chain that stands there
+                for the contract on the other one. The EEZ contract passes the
+                call on, and what it returns comes back into the same
+                transaction. It runs on both chains or on neither.
+              </p>
+              <p>
+                The contract does not see the wallet as its caller. It sees the
+                address that stands on its chain for the wallet. A contract that
+                only lets its owner in refuses that one, and tokens it sends to
+                its caller land there.
+              </p>
+              <p>
+                If nothing stands there for the contract yet, the button creates
+                that address and sends no call. It is needed once, whoever does
+                it. ETH sent to it before is lost.
+              </p>
+              <p>
+                Before the wallet is asked, the Composer runs the call on both
+                chains. When it fails you see why, and nothing is sent.
+              </p>
+            </div>
+          </details>
+        </section>
+      </div>
+
+      <div class="section-head">
+        <div>
+          <h2>Your transactions</h2>
+          <p class="hint">
+            The newest 25. Open one to see every call with its bytes and
+            answers. The public Sepolia RPC keeps Ethereum's part for about a
+            day and a half.
+          </p>
+        </div>
+      </div>
+      <div class="entries">
+        <div class="entries-head" aria-hidden="true">
+          <span>Time, UTC</span>
+          <span>Call</span>
+          <span>Way</span>
+          <span>State</span>
+          <span>On Ethereum</span>
+          <span>On HydrationX</span>
+        </div>
+        <div id="log"></div>
+        <p id="log-empty" class="hint"></p>
+      </div>
+    </main>
+
+    <script type="module" src="/dist/page.js"></script>
+    <script type="module" src="/dist/hydrationx.js"></script>
+  </body>
+</html>
