@@ -4,11 +4,11 @@ import { shortAddress, wallet } from './wallet';
 export function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   className?: string,
-  text?: string
+  ...children: (Node | string | undefined)[]
 ): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   if (className) node.className = className;
-  if (text) node.textContent = text;
+  node.append(...children.filter((child) => child !== undefined));
   return node;
 }
 
