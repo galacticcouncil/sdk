@@ -1,0 +1,36 @@
+{
+  "name": "@galacticcouncil/sdk-eez",
+  "version": "0.0.0",
+  "description": "EEZ SDK (calls that run on Ethereum and a rollup at once)",
+  "author": "GalacticCouncil",
+  "repository": {
+    "directory": "packages/sdk-eez",
+    "type": "git",
+    "url": "git+https://github.com/galacticcouncil/sdk.git"
+  },
+  "keywords": [
+    "hydration",
+    "eez",
+    "rollup",
+    "l2"
+  ],
+  "bugs": {
+    "url": "https://github.com/galacticcouncil/sdk/issues"
+  },
+  "files": [
+    "build"
+  ],
+  "main": "./build/index.cjs",
+  "module": "./build/index.mjs",
+  "types": "./build/index.d.ts",
+  "scripts": {
+    "build": "npm run clean && node ./esbuild.dist.mjs",
+    "build:watch": "node ./esbuild.dev.mjs",
+    "postbuild": "tsc --emitDeclarationOnly --outDir build",
+    "clean": "rimraf build",
+    "link": "npm ln"
+  },
+  "peerDependencies": {
+    "viem": "^2.38.3"
+  }
+}
